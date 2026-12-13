@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   movieDetail, tvDetail, seasonDetail, animeDetail, imgUrl, stripHtml,
-  playEmbed, playAnime, EMBED_SOURCES,
+  playEmbed, playAnime, EMBED_SOURCES, searchMulti,
 } from "../lib/api.js";
 
 function recordHistory(item) {
@@ -95,7 +95,17 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
     setBusy(ep);
     try {
       let player = null;
-      if (animeSource === "hianime") {
+      if (animeSource === "vidsrc") {
+        // find the anime on TMDB, then stream it through the VidSrc embed
+        const found = await searchMulti(animeTitle || params.title);
+        const hit = (found.results || []).find((r) => r.media_type === "movie" || r.media_type === "tv");
+        if (hit) {
+          const s = hit.media_type === "tv" ? season : 1;
+          player = playEmbed("vidsrc", hit.media_type, hit.id, `${title} E${ep} (VidSrc)`, s, ep);
+        } else {
+          toast?.("No TMDB match found for VidSrc");
+        }
+      } else if (animeSource === "hianime") {
         const res = await window.cj.resolveHianime({
           title: animeTitle || params.title,
           seasonNumber: season,
@@ -197,6 +207,9 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
         <h2 className="h2">{isAnime ? "Anime sources" : "Play sources"}</h2>
         {isAnime ? (
           <div className="source-chips">
+            <button data-nav className={`btn ${animeSource === "vidsrc" ? "" : "ghost"}`} onClick={() => setAnimeSource("vidsrc")}>
+              VidSrc
+            </button>
             <button data-nav className={`btn ${animeSource === "allmanga" ? "" : "ghost"}`} onClick={() => setAnimeSource("allmanga")}>
               AllManga
             </button>
