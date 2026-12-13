@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld("cj", {
   // anime (AllManga resolver from Streambert, GPL-3.0)
   resolveAllmanga: (args) => ipcRenderer.invoke("resolve-allmanga", args),
   setPlayerVideo: (args) => ipcRenderer.invoke("set-player-video", args),
+  resolveHianime: (args) => ipcRenderer.invoke("resolve-hianime", args),
+  setPlayerVideoHianime: (args) => ipcRenderer.invoke("set-player-video-hianime", args),
 
   // library
   getLibrary: () => ipcRenderer.invoke("library:get"),

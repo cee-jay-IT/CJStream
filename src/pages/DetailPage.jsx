@@ -22,6 +22,7 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
   const [saved, setSaved] = useState(false);
   const [characters, setCharacters] = useState([]);
   const [extSources, setExtSources] = useState([]);
+  const [animeSource, setAnimeSource] = useState("allmanga");
 
   const isAnime = kind === "anime";
 
@@ -180,11 +181,17 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
         <h2 className="h2">{isAnime ? "Anime sources" : "Play sources"}</h2>
         {isAnime ? (
           <div className="source-chips">
-            <button data-nav className="btn" disabled={busy !== null} onClick={() => startAnime(1)}>
+            <button data-nav className={`btn ${animeSource === "allmanga" ? "" : "ghost"}`} onClick={() => setAnimeSource("allmanga")}>
+              AllManga
+            </button>
+            <button data-nav className={`btn ${animeSource === "hianime" ? "" : "ghost"}`} onClick={() => setAnimeSource("hianime")}>
+              Hianime
+            </button>
+            <button data-nav className="btn ghost" disabled={busy !== null} onClick={() => startAnime(1)}>
               {busy === 1 ? "Resolving..." : "Play Episode 1"}
             </button>
             <span className="tiny" style={{ alignSelf: "center" }}>
-              via AllManga - sub / mp4 or hls
+              two anime sources - downloads are captured in the player
             </span>
           </div>
         ) : (

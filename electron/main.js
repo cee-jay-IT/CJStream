@@ -11,6 +11,7 @@ const extensions = require("./ipc/extensions");
 const party = require("./ipc/party");
 const subtitles = require("./ipc/subtitles");
 const allmanga = require("./ipc/allmanga");
+const hianime = require("./ipc/hianime");
 
 let mainWindow = null;
 let playerWindow = null;
@@ -192,6 +193,7 @@ if (!gotTheLock) {
     safe("party", () => party.register({ getMainWindow }));
     safe("subtitles", () => subtitles.register());
     safe("allmanga", () => allmanga.register());
+    safe("hianime", () => hianime.register());
     createMainWindow();
   });
 
