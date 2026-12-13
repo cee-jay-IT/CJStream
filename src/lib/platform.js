@@ -71,10 +71,22 @@ if (!window.cj) {
     resolveAllmanga: async () => ({ ok: false, error: "AllManga is only available in the desktop app" }),
     setPlayerVideo: async () => null,
 
-    // downloads: on Android, save to Documents/CJStream via Capacitor Filesystem
-    // (HLS is saved as a playable .ts transport stream; direct files keep their extension)
+    // downloads: on Android, save via Capacitor Filesystem (HLS is saved as a playable
+    // .ts transport stream; direct files keep their extension). Public Documents is
+    // not writable on Android 11+, so fall back to the app's external files directory.
     startDownload: async ({ url, title }) => {
       const safe = (title || "video").replace(/[^\w\- ]/g, "_");
+      const save = async (name, data) => {
+        let lastError;
+        for (const directory of [Directory.Documents, Directory.External, Directory.Data]) {
+          try {
+            return await Filesystem.writeFile({ path: `CJStream/${name}`, data, directory, recursive: true });
+          } catch (e) {
+            lastError = e;
+          }
+        }
+        throw lastError;
+      };
       try {
         if (/\.m3u8/i.test(url)) {
           const base = new URL(url);
@@ -94,7 +106,7 @@ if (!window.cj) {
           for (const c of chunks) { merged.set(c, off); off += c.length; }
           let bin = "";
           for (let i = 0; i < merged.length; i += 0x8000) bin += String.fromCharCode.apply(null, merged.subarray(i, i + 0x8000));
-          const res = await Filesystem.writeFile({ path: `CJStream/${safe}.ts`, data: btoa(bin), directory: Directory.Documents, recursive: true });
+          const res = await save(`${safe}.ts`, btoa(bin));
           return { ok: true, id: res.uri };
         }
         const blob = await (await fetch(url)).blob();
@@ -104,7 +116,7 @@ if (!window.cj) {
           r.readAsDataURL(blob);
         });
         const ext = new URL(url).pathname.match(/\.\w+$/)?.[0] || ".mp4";
-        const res = await Filesystem.writeFile({ path: `CJStream/${safe}${ext}`, data: b64, directory: Directory.Documents, recursive: true });
+        const res = await save(`${safe}${ext}`, b64);
         return { ok: true, id: res.uri };
       } catch (e) {
         return { ok: false, error: e.message };
@@ -134,6 +146,14 @@ if (!window.cj) {
     extensionsRemove: async (id) => ({ extensions: [] }),
     extensionsInstall: async () => ({ ok: false }),
     extensionSources: async () => [],
+
+    // nuvio plugins (ClipBox format): the plugin host runs desktop-only for now
+    nuvioList: async () => ({ dir: "", plugins: [], errors: [] }),
+    nuvioReload: async () => ({ dir: "", plugins: [], errors: [] }),
+    nuvioOpenFolder: async () => {},
+    nuvioRemove: async () => ({ plugins: [] }),
+    nuvioInstall: async () => ({ ok: false }),
+    nuvioSources: async () => ({ sources: [], errors: [] }),
 
     // subtitles (Wyzie)
     searchSubtitles: async ({ id, season, episode, languages }) => {

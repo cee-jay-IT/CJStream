@@ -239,6 +239,7 @@ export default function PlayerOverlay({ player, onClose }) {
 
         {mode === "video" && audioTracks.length > 1 ? (
           <select
+            data-nav
             value={audioIndex}
             onChange={(e) => {
               const i = Number(e.target.value);

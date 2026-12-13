@@ -62,6 +62,30 @@ export default function App() {
     return () => window.removeEventListener("cj:back", handler);
   }, [back]);
 
+  // Android/TV hardware back: MainActivity asks the page first; anything left
+  // to close (player, detail page...) is consumed here, otherwise the app exits.
+  useEffect(() => {
+    const handler = (e) => {
+      if (video) {
+        setVideo(null);
+        e.preventDefault();
+      } else if (stack.current.length) {
+        back();
+        e.preventDefault();
+      }
+    };
+    window.__cjBack = () => {
+      const ev = new Event("cj:native-back", { cancelable: true });
+      window.dispatchEvent(ev);
+      return ev.defaultPrevented ? "1" : "0";
+    };
+    window.addEventListener("cj:native-back", handler);
+    return () => {
+      window.removeEventListener("cj:native-back", handler);
+      delete window.__cjBack;
+    };
+  }, [back, video]);
+
   const updateSettings = useCallback(async (patch) => {
     const next = await window.cj.setSettings(patch);
     setSettings(next);

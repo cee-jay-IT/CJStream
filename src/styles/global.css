@@ -83,12 +83,18 @@ textarea:focus {
   border-radius: var(--radius);
   outline: none;
 }
-[data-nav]:focus {
-  outline: var(--focus);
-  outline-offset: 2px;
-}
+/* TV / controller focus: the ring must be readable from the couch. */
+[data-nav]:focus,
 [data-nav]:focus-visible {
-  outline: var(--focus);
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 18px rgba(255, 255, 255, 0.18);
+  position: relative;
+  z-index: 3;
+}
+:root[data-theme="light"] [data-nav]:focus,
+:root[data-theme="light"] [data-nav]:focus-visible {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 18px rgba(0, 0, 0, 0.18);
 }
 
 ::-webkit-scrollbar {

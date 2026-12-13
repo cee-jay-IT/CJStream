@@ -1,5 +1,6 @@
-// Spatial navigation for gamepad (dpad/stick) and keyboard arrows.
-// Elements opt in with the [data-nav] attribute; Enter/A activates, B/Escape goes back.
+// Spatial navigation for TV remotes, gamepads and keyboards.
+// Elements opt in with the [data-nav] attribute; Enter / D-pad center activates,
+// Back / B / Start / Escape goes back.
 import { useEffect, useRef } from "react";
 
 function focusables() {
@@ -39,9 +40,9 @@ function bestInDirection(current, dir) {
   return best;
 }
 
-function move(dir) {
-  let current = document.activeElement;
-  if (!current || !current.hasAttribute?.("data-nav")) {
+function move(dir, from) {
+  const current = from || document.activeElement;
+  if (!current || (!from && !current.hasAttribute?.("data-nav"))) {
     const all = focusables();
     if (!all.length) return;
     all[0].focus();
@@ -64,20 +65,48 @@ export function goBack() {
   window.dispatchEvent(new CustomEvent("cj:back"));
 }
 
+// Modern browsers report named keys; older TV WebViews only report a keyCode.
+const KEY_DIR = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+const CODE_DIR = { 19: "up", 20: "down", 21: "left", 22: "right" };
+const CODE_ACTIVATE = [23, 66]; // D-pad center / Enter
+const CODE_BACK = [4];
+
 export default function useSpatialNav() {
   const ref = useRef({});
   useEffect(() => {
-    const state = ref.current;
     const keyHandler = (e) => {
-      const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
-      const tag = (document.activeElement?.tagName || "").toLowerCase();
-      const typing = ["input", "textarea", "select"].includes(tag);
-      if (map[e.key] && !typing) {
+      const el = document.activeElement;
+      const tag = (el?.tagName || "").toLowerCase();
+      const typing = ["input", "textarea"].includes(tag);
+      const dir = KEY_DIR[e.key] || CODE_DIR[e.keyCode];
+      if (dir) {
+        if (typing) {
+          // keep left/right for the caret; up/down leaves the field
+          if (dir === "up" || dir === "down") {
+            e.preventDefault();
+            el.blur();
+            // keep the field's position as the origin, so focus lands on the
+            // nearest control in that direction instead of the first one
+            move(dir, el);
+          }
+          return;
+        }
         e.preventDefault();
-        move(map[e.key]);
-      } else if (e.key === "Enter" && !typing) {
+        move(dir);
+        return;
+      }
+      if (e.key === "Enter" || e.key === " " || e.key === "Select" || CODE_ACTIVATE.includes(e.keyCode)) {
+        if (typing) return; // forms handle Enter themselves
+        e.preventDefault();
         activate();
-      } else if ((e.key === "Escape" || e.key === "BrowserBack") && !typing) {
+        return;
+      }
+      if (["Escape", "BrowserBack", "GoBack", "Back"].includes(e.key) || CODE_BACK.includes(e.keyCode)) {
+        if (typing) {
+          el.blur();
+          return;
+        }
+        e.preventDefault();
         goBack();
       }
     };
@@ -85,6 +114,7 @@ export default function useSpatialNav() {
 
     let raf;
     const held = {};
+    const edge = { a: false, b: false };
     const HOLD_DELAY = 260;
     const loop = () => {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -92,14 +122,14 @@ export default function useSpatialNav() {
       if (pad) {
         const ax = pad.axes[0] || 0;
         const ay = pad.axes[1] || 0;
-        const state = {
+        const dpad = {
           left: pad.buttons[14]?.pressed || ax < -0.6,
           right: pad.buttons[15]?.pressed || ax > 0.6,
           up: pad.buttons[12]?.pressed || ay < -0.6,
           down: pad.buttons[13]?.pressed || ay > 0.6,
         };
         for (const dir of ["left", "right", "up", "down"]) {
-          if (state[dir]) {
+          if (dpad[dir]) {
             const now = performance.now();
             const h = held[dir];
             if (!h) {
@@ -113,13 +143,12 @@ export default function useSpatialNav() {
             delete held[dir];
           }
         }
-        const a = pad.buttons[0]?.pressed;
-        const b = pad.buttons[1]?.pressed;
-        const start = pad.buttons[9]?.pressed;
-        if (a && !state.prevA) activate();
-        if ((b || start) && !state.prevB) goBack();
-        state.prevA = a;
-        state.prevB = b || start;
+        const a = !!pad.buttons[0]?.pressed;
+        const b = !!pad.buttons[1]?.pressed || !!pad.buttons[9]?.pressed;
+        if (a && !edge.a) activate();
+        if (b && !edge.b) goBack();
+        edge.a = a;
+        edge.b = b;
       }
       raf = requestAnimationFrame(loop);
     };
