@@ -1,5 +1,8 @@
 // Platform shim: makes the renderer run outside Electron (Android WebView / Capacitor / browser).
 // Each desktop-only feature is mapped to the closest web/Android alternative.
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Browser } from "@capacitor/browser";
+
 const TMDB_TOKEN =
   "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJlOTVjNTFhZDlkZDE1NGI5NTdlZjI4MjA0M2Y4YjFkMSIsIm5iZiI6MTc5MTc0NzAzMS40NjgsInN1YiI6IjZhY2JlM2Q3OGIzOGI5ZDhmMThjZjMzNyIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.jJyYstfRIBEQi-Ag3bUiWFnbh_XnRMRHM69u1X307_I";
 
@@ -30,7 +33,13 @@ if (!window.cj) {
   window.cj = {
     // shell
     minimize() {}, toggleMaximize() {}, close() {}, isMaximized: async () => false,
-    openExternal: (u) => window.open(u, "_blank"),
+    openExternal: async (u) => {
+      try {
+        await Browser.open({ url: u });
+      } catch {
+        window.open(u, "_blank");
+      }
+    },
 
     // settings + library (localStorage on mobile)
     getSettings: async () => getSettings(),
@@ -62,13 +71,44 @@ if (!window.cj) {
     resolveAllmanga: async () => ({ ok: false, error: "AllManga is only available in the desktop app" }),
     setPlayerVideo: async () => null,
 
-    // downloads: on Android the equivalent is the browser download manager / Capacitor Filesystem
-    startDownload: async ({ url }) => {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "";
-      a.click();
-      return { ok: true, id: "web" };
+    // downloads: on Android, save to Documents/CJStream via Capacitor Filesystem
+    // (HLS is saved as a playable .ts transport stream; direct files keep their extension)
+    startDownload: async ({ url, title }) => {
+      const safe = (title || "video").replace(/[^\w\- ]/g, "_");
+      try {
+        if (/\.m3u8/i.test(url)) {
+          const base = new URL(url);
+          const manifest = await (await fetch(url)).text();
+          const lines = manifest.split("\n").map((l) => l.trim());
+          let segs = [];
+          const variant = lines.findIndex((l) => l.startsWith("#EXT-X-STREAM-INF"));
+          if (variant !== -1 && lines[variant + 1] && !lines[variant + 1].startsWith("#")) {
+            const media = await (await fetch(new URL(lines[variant + 1], base))).text();
+            segs = media.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+          }
+          if (!segs.length) segs = lines.filter((l) => l && !l.startsWith("#"));
+          const chunks = [];
+          for (const s of segs) chunks.push(new Uint8Array(await (await fetch(new URL(s, base))).arrayBuffer()));
+          const merged = new Uint8Array(chunks.reduce((a, c) => a + c.length, 0));
+          let off = 0;
+          for (const c of chunks) { merged.set(c, off); off += c.length; }
+          let bin = "";
+          for (let i = 0; i < merged.length; i += 0x8000) bin += String.fromCharCode.apply(null, merged.subarray(i, i + 0x8000));
+          const res = await Filesystem.writeFile({ path: `CJStream/${safe}.ts`, data: btoa(bin), directory: Directory.Documents, recursive: true });
+          return { ok: true, id: res.uri };
+        }
+        const blob = await (await fetch(url)).blob();
+        const b64 = await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(String(r.result).split(",")[1]);
+          r.readAsDataURL(blob);
+        });
+        const ext = new URL(url).pathname.match(/\.\w+$/)?.[0] || ".mp4";
+        const res = await Filesystem.writeFile({ path: `CJStream/${safe}${ext}`, data: b64, directory: Directory.Documents, recursive: true });
+        return { ok: true, id: res.uri };
+      } catch (e) {
+        return { ok: false, error: e.message };
+      }
     },
     listDownloads: async () => [],
     cancelDownload: async () => {},

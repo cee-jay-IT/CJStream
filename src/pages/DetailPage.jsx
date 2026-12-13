@@ -99,7 +99,11 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
         episodeNumber: ep,
         isMovie: data?.format === "MOVIE",
       });
-      if (!res?.ok) toast?.(`Anime stream failed: ${res?.error || "unknown"}`);
+      if (!res?.ok) {
+        toast?.(`Anime stream failed: ${res?.error || "unknown"}`);
+        // mobile alternative: open the source site in the browser
+        if (!navigator.userAgent.includes("Electron")) window.cj.openExternal("https://allmanga.to");
+      }
       else {
         openVideo(res.player);
         recordHistory({ key: `anime-${id}-${ep}`, kind: "anime", id, title: `${title} E${ep}`, poster, ts: Date.now() });
