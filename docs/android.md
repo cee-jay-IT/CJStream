@@ -20,6 +20,24 @@ is not running in Electron, mapping every desktop feature to its Android alterna
 | Extensions | JS plugin host in Node | not available on mobile yet |
 | Settings / library | JSON files | `localStorage` (swap for `@capacitor/preferences` if you want native storage) |
 
+## Google TV / Android TV
+
+The app registers as a TV app (`LEANBACK_LAUNCHER`, 320x180 banner, touchscreen
+not required) while staying installable on phones:
+
+- **Remote / D-pad**: `src/lib/useSpatialNav.js` moves focus between `[data-nav]`
+  elements on arrow keys (including older remotes that only send keyCodes),
+  activates with the center button and goes back with the Back key.
+- **Back button**: `MainActivity` asks the page first (`window.__cjBack()`).
+  The page closes the player or pops its navigation stack; at the root the
+  activity finishes and the app exits.
+- **Focus**: every focusable control gets a thick outline plus a glow, sized
+  for a 10-foot viewing distance.
+- **Gamepads** also work (D-pad/stick, A select, B/Start back).
+
+Downloads fall back from public Documents to the app's external files folder
+on Android 11+, where public storage is not writable.
+
 ## Building the APK
 
 Requires the Android SDK (Android Studio or command-line tools + JDK):
