@@ -1,0 +1,66 @@
+{
+    "name": "cjstream",
+    "productName": "CJ Stream",
+    "version": "0.1.0",
+    "description": "CJ Stream - minimal streaming desktop app for anime, movies and series",
+    "main": "electron/main.js",
+    "author": {
+        "name": "CJ"
+    },
+    "license": "GPL-3.0",
+    "private": true,
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "start": "vite build && electron .",
+        "dist": "vite build && electron-builder --win --publish never"
+    },
+    "dependencies": {
+        "@capacitor/android": "^9.2.0",
+        "@capacitor/cli": "^9.2.0",
+        "@capacitor/core": "^9.2.0",
+        "@fontsource/space-grotesk": "^5.2.5",
+        "hls.js": "^1.6.13",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "webtorrent": "^2.5.19",
+        "ws": "^8.18.0"
+    },
+    "devDependencies": {
+        "@vitejs/plugin-react": "^4.7.0",
+        "electron": "^40.4.1",
+        "electron-builder": "^26.7.0",
+        "vite": "^7.3.1"
+    },
+    "build": {
+        "appId": "com.cj.cjstream",
+        "productName": "CJ Stream",
+        "asar": true,
+        "npmRebuild": false,
+        "directories": {
+            "buildResources": "build",
+            "output": "release"
+        },
+        "files": [
+            "dist/**/*",
+            "electron/**/*",
+            "package.json"
+        ],
+        "win": {
+            "icon": "build/icon.png",
+            "target": [
+                "nsis"
+            ]
+        },
+        "nsis": {
+            "oneClick": false,
+            "perMachine": false,
+            "allowToChangeInstallationDirectory": true,
+            "createStartMenuShortcut": true,
+            "uninstallDisplayName": "Uninstall CJ Stream"
+        }
+    },
+    "allowScripts": {
+        "node-datachannel@0.32.3": true
+    }
+}

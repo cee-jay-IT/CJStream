@@ -1,0 +1,8 @@
+{
+  "id": "example-extension",
+  "name": "Example Extension",
+  "label": "Example Source",
+  "version": "1.0.0",
+  "description": "Template extension - shows how to add a streaming source",
+  "types": ["movie", "tv", "anime"]
+}

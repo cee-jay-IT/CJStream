@@ -1,0 +1,319 @@
+import { useEffect, useRef, useState } from "react";
+import Hls from "hls.js";
+
+// Inline player overlay.
+// mode "embed": web page in a <webview> (ad popups are denied in the main process)
+// mode "video": direct stream in a <video> with keyboard controls, subtitles,
+// audio-track selection, watch-party sync and progress save.
+export default function PlayerOverlay({ player, onClose }) {
+  const { mode = "embed", url, title, downloadUrl, progressKey, tmdbId, mediaType, season, episode } = player || {};
+  const videoRef = useRef(null);
+  const hlsRef = useRef(null);
+  const [captured, setCaptured] = useState(null);
+  const [hint, setHint] = useState(false);
+  const [audioTracks, setAudioTracks] = useState([]);
+  const [audioIndex, setAudioIndex] = useState(0);
+  const [subs, setSubs] = useState([]); // [{label, url}]
+  const [subOptions, setSubOptions] = useState(null); // search results
+  const [subUrl, setSubUrl] = useState(null);
+  const [party, setParty] = useState({ active: false, role: null, port: null, chat: [], people: 1 });
+  const [chatMsg, setChatMsg] = useState("");
+  const partyRef = useRef(party);
+  partyRef.current = party;
+
+  // capture media URL for the download button
+  useEffect(() => {
+    if (mode !== "embed") return;
+    const off = window.cj.onMediaCaptured(({ url: mediaUrl }) => setCaptured(mediaUrl));
+    return off;
+  }, [mode]);
+
+  const flash = (text) => {
+    setHint(text);
+    setTimeout(() => setHint(false), 900);
+  };
+
+  // video setup, progress restore, hls tracks
+  useEffect(() => {
+    if (mode !== "video") return;
+    const video = videoRef.current;
+    if (!video || !url) return;
+
+    const restore = async () => {
+      if (!progressKey) return;
+      const lib = await window.cj.getLibrary();
+      const saved = lib.progress?.[progressKey];
+      if (saved?.time > 10 && saved.time < (saved.duration || Infinity) - 20) {
+        video.currentTime = saved.time;
+      }
+    };
+
+    if (/\.m3u8/i.test(url) && Hls.isSupported()) {
+      const hls = new Hls({ maxBufferLength: 30 });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        setAudioTracks(hls.audioTracks || []);
+        setAudioIndex(hls.audioTrack ?? 0);
+      });
+      hlsRef.current = hls;
+    } else {
+      video.src = url;
+    }
+    video.addEventListener("loadedmetadata", restore, { once: true });
+    video.play().catch(() => {});
+
+    let last = 0;
+    const save = async () => {
+      if (!progressKey || !video.duration) return;
+      const now = Date.now();
+      if (now - last < 5000) return;
+      last = now;
+      const lib = await window.cj.getLibrary();
+      lib.progress = { ...(lib.progress || {}), [progressKey]: { time: video.currentTime, duration: video.duration, ts: now } };
+      window.cj.setLibrary(lib);
+    };
+    video.addEventListener("timeupdate", save);
+    return () => {
+      save();
+      video.removeEventListener("timeupdate", save);
+      hlsRef.current?.destroy();
+      hlsRef.current = null;
+    };
+  }, [mode, url, progressKey]);
+
+  // keyboard controls
+  useEffect(() => {
+    const handler = (e) => {
+      const video = videoRef.current;
+      if (!video) return;
+      const step = e.shiftKey ? 30 : 10;
+      if (e.key === "ArrowRight") { e.preventDefault(); video.currentTime = Math.min(video.duration || Infinity, video.currentTime + step); flash(`+${step}s`); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); video.currentTime = Math.max(0, video.currentTime - step); flash(`-${step}s`); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); video.volume = Math.min(1, Math.round((video.volume + 0.1) * 10) / 10); flash(`Volume ${Math.round(video.volume * 100)}%`); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); video.volume = Math.max(0, Math.round((video.volume - 0.1) * 10) / 10); flash(`Volume ${Math.round(video.volume * 100)}%`); }
+      else if (e.key === " ") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+      else if (e.key.toLowerCase() === "m") video.muted = !video.muted;
+      else if (e.key.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : video.parentElement?.requestFullscreen?.();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  // watch party wiring
+  useEffect(() => {
+    const off = window.cj.onPartyEvent((ev) => {
+      if (ev.type === "remote") {
+        const msg = ev.msg;
+        if (msg.type === "state" && videoRef.current) {
+          const v = videoRef.current;
+          const drift = Math.abs(v.currentTime - msg.time);
+          if (msg.playing && v.paused) v.play().catch(() => {});
+          if (!msg.playing && !v.paused) v.pause();
+          if (drift > 2) v.currentTime = msg.time;
+        } else if (msg.type === "chat") {
+          setParty((p) => ({ ...p, chat: [...p.chat.slice(-40), `${msg.name}: ${msg.text}`] }));
+        } else if (msg.type === "hello") {
+          setParty((p) => ({ ...p, chat: [...p.chat.slice(-40), `${msg.name} joined`] }));
+        }
+      } else if (ev.type === "participants") {
+        setParty((p) => ({ ...p, people: ev.count }));
+      } else if (ev.type === "disconnected") {
+        setParty((p) => ({ ...p, active: false }));
+      }
+    });
+    return off;
+  }, []);
+
+  const partyBroadcast = (msg) => {
+    if (partyRef.current.active) window.cj.partySend(msg);
+  };
+  const onVideoState = (playing) => {
+    const v = videoRef.current;
+    if (v && partyRef.current.active) partyBroadcast({ type: "state", playing, time: v.currentTime });
+  };
+
+  const startParty = async () => {
+    const res = await window.cj.partyStart();
+    if (res.ok) setParty((p) => ({ ...p, active: true, role: "host", port: res.port }));
+    flash(`Room on port ${res.port}`);
+  };
+  const joinParty = async () => {
+    const hp = prompt("Host address (ip:port):", "");
+    if (!hp) return;
+    const [host, port] = hp.split(":");
+    const res = await window.cj.partyJoin({ host, port: Number(port), name: "Guest" });
+    if (res.ok) setParty((p) => ({ ...p, active: true, role: "guest" }));
+    else flash(`Join failed: ${res.error}`);
+  };
+  const leaveParty = () => {
+    window.cj.partyLeave();
+    setParty({ active: false, role: null, port: null, chat: [], people: 1 });
+  };
+  const sendChat = () => {
+    if (!chatMsg.trim()) return;
+    partyBroadcast({ type: "chat", name: party.role === "host" ? "Host" : "Guest", text: chatMsg.trim() });
+    setParty((p) => ({ ...p, chat: [...p.chat.slice(-40), `You: ${chatMsg.trim()}`] }));
+    setChatMsg("");
+  };
+
+  // subtitle loading
+  const convertToVtt = (text) => {
+    if (/^\s*WEBVTT/.test(text)) return text;
+    // SRT -> VTT
+    return (
+      "WEBVTT\n\n" +
+      text
+        .replace(/\r/g, "")
+        .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")
+        .replace(/^\d+\s*$/gm, "")
+        .trim()
+    );
+  };
+  const searchSubs = async () => {
+    if (!tmdbId) return flash("No metadata id for subtitles");
+    const settings = await window.cj.getSettings();
+    const results = await window.cj.searchSubtitles({ id: tmdbId, season, episode, languages: settings.subtitleLang || "en" });
+    if (!results.length) return flash("No subtitles found");
+    setSubOptions(results);
+  };
+  const loadSub = async (option) => {
+    try {
+      const text = await window.cj.fetchSubtitle({ url: option.url });
+      const vtt = convertToVtt(text);
+      const blob = new Blob([vtt], { type: "text/vtt" });
+      const burl = URL.createObjectURL(blob);
+      setSubs((s) => [...s, { label: `${option.language}${option.hi ? " (HI)" : ""}`, url: burl }]);
+      setSubUrl(burl);
+      setSubOptions(null);
+    } catch (e) {
+      flash(`Subtitle failed: ${e.message || e}`);
+    }
+  };
+
+  const doDownload = () => {
+    const target = downloadUrl || captured;
+    if (!target) return;
+    window.cj.startDownload({ url: target, title: title || "download" });
+    flash("Download queued");
+  };
+  const canDownload = mode === "video" ? !!downloadUrl : !!captured;
+
+  return (
+    <div className="player-wrap">
+      {mode === "embed" ? (
+        navigator.userAgent.includes("Electron") ? (
+          <webview src={url} partition="persist:player" style={{ flex: 1, minHeight: 0 }} />
+        ) : (
+          <iframe
+            src={url}
+            title={title || "player"}
+            style={{ flex: 1, minHeight: 0, border: 0, background: "#000" }}
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            allowFullScreen
+          />
+        )
+      ) : (
+        <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex" }}>
+          <video
+            ref={videoRef}
+            controls
+            playsInline
+            style={{ flex: 1 }}
+            onPlay={() => onVideoState(true)}
+            onPause={() => onVideoState(false)}
+            onSeeked={() => onVideoState(!videoRef.current?.paused)}
+          >
+            {subs.map((t, i) => (
+              <track key={t.url} kind="subtitles" src={t.url} label={t.label} default={t.url === subUrl || (i === 0 && !subUrl)} />
+            ))}
+          </video>
+          {hint ? <div className="player-hint">{hint}</div> : null}
+        </div>
+      )}
+
+      <div className="player-bar" style={{ background: "var(--bg)", color: "var(--text)", borderColor: "var(--border)", flexWrap: "wrap" }}>
+        <div style={{ flex: 1, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 160 }}>
+          {title || "Now playing"}
+        </div>
+
+        {mode === "video" && audioTracks.length > 1 ? (
+          <select
+            value={audioIndex}
+            onChange={(e) => {
+              const i = Number(e.target.value);
+              setAudioIndex(i);
+              if (hlsRef.current) hlsRef.current.audioTrack = i;
+            }}
+            title="Audio track"
+          >
+            {audioTracks.map((t, i) => (
+              <option key={i} value={i}>{t.name || t.lang || `Audio ${i + 1}`}</option>
+            ))}
+          </select>
+        ) : null}
+
+        {mode === "video" ? (
+          <button data-nav className="btn small ghost" onClick={searchSubs} title="Search subtitles">
+            Subs
+          </button>
+        ) : null}
+
+        {party.active ? (
+          <>
+            <span className="tiny" style={{ whiteSpace: "nowrap" }}>
+              {party.role === "host" ? `Party - port ${party.port}` : "In party"} - {party.people}
+            </span>
+            <input
+              data-nav
+              placeholder="Chat..."
+              value={chatMsg}
+              onChange={(e) => setChatMsg(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && sendChat()}
+              style={{ width: 140, padding: "5px 8px" }}
+            />
+            <button data-nav className="btn small ghost" onClick={leaveParty}>
+              Leave
+            </button>
+          </>
+        ) : (
+          <>
+            <button data-nav className="btn small ghost" onClick={startParty} title="Host a watch party">
+              Party
+            </button>
+            <button data-nav className="btn small ghost" onClick={joinParty} title="Join a watch party">
+              Join
+            </button>
+          </>
+        )}
+
+        <button data-nav className="btn small ghost" disabled={!canDownload} onClick={doDownload}>
+          Download
+        </button>
+        <button data-nav className="btn small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+
+      {subOptions ? (
+        <div className="player-subpanel">
+          <div className="tiny" style={{ marginBottom: 8 }}>Subtitles - pick one</div>
+          {subOptions.map((s, i) => (
+            <button key={i} data-nav className="ep-btn" style={{ textAlign: "left", marginBottom: 4 }} onClick={() => loadSub(s)}>
+              {s.language} {s.hi ? "(HI)" : ""} - {s.display || ""}
+            </button>
+          ))}
+          <button data-nav className="btn small ghost" onClick={() => setSubOptions(null)}>Cancel</button>
+        </div>
+      ) : null}
+
+      {party.active && party.chat.length > 0 ? (
+        <div className="player-chat">
+          {party.chat.slice(-6).map((line, i) => (
+            <div key={i}>{line}</div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
