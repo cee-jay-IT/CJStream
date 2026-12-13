@@ -94,19 +94,35 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
   const startAnime = async (ep) => {
     setBusy(ep);
     try {
-      const res = await playAnime({
-        title: animeTitle || params.title,
-        seasonNumber: season,
-        episodeNumber: ep,
-        isMovie: data?.format === "MOVIE",
-      });
-      if (!res?.ok) {
-        toast?.(`Anime stream failed: ${res?.error || "unknown"}`);
-        // mobile alternative: open the source site in the browser
-        if (!navigator.userAgent.includes("Electron")) window.cj.openExternal("https://allmanga.to");
+      let player = null;
+      if (animeSource === "hianime") {
+        const res = await window.cj.resolveHianime({
+          title: animeTitle || params.title,
+          seasonNumber: season,
+          episodeNumber: ep,
+          isMovie: data?.format === "MOVIE",
+        });
+        if (res?.ok && res.url) {
+          const p = await window.cj.setPlayerVideoHianime({ url: res.url, referer: res.referer, subtitle: res.subtitle, startTime: 0 });
+          if (p?.playerUrl) player = { mode: "embed", url: p.playerUrl, title: `${title} E${ep} (Hianime)` };
+        }
+        if (!player) toast?.(`Hianime failed: ${res?.error || "no stream"}`);
+      } else {
+        const res = await playAnime({
+          title: animeTitle || params.title,
+          seasonNumber: season,
+          episodeNumber: ep,
+          isMovie: data?.format === "MOVIE",
+        });
+        if (res?.ok) {
+          player = res.player;
+        } else {
+          toast?.(`Anime stream failed: ${res?.error || "unknown"}`);
+          if (!navigator.userAgent.includes("Electron")) window.cj.openExternal("https://allmanga.to");
+        }
       }
-      else {
-        openVideo(res.player);
+      if (player) {
+        openVideo(player);
         recordHistory({ key: `anime-${id}-${ep}`, kind: "anime", id, title: `${title} E${ep}`, poster, ts: Date.now() });
       }
     } finally {
