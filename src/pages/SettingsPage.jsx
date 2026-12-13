@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 
 export default function SettingsPage({ settings, updateSettings }) {
   const [ext, setExt] = useState(null);
+  const [nuvio, setNuvio] = useState(null);
 
   useEffect(() => {
     window.cj.extensionsList().then(setExt);
+    window.cj.nuvioList().then(setNuvio);
   }, []);
 
   const pick = async (key) => {
@@ -106,6 +108,46 @@ export default function SettingsPage({ settings, updateSettings }) {
         ) : (
           <div className="setting-row">
             <div className="desc">No extensions installed.</div>
+          </div>
+        )}
+      </div>
+
+      <div className="setting-group">
+        <div className="setting-row">
+          <div>
+            <div className="label">Nuvio plugins</div>
+            <div className="desc">
+              Nuvio-format sources (the same plugins ClipBox runs on Android). Folder: <span className="path">{nuvio?.dir || "..."}</span>
+            </div>
+            {nuvio?.errors?.length ? <div className="desc" style={{ color: "var(--text)" }}>{nuvio.errors.join(" | ")}</div> : null}
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button data-nav className="btn small ghost" onClick={() => window.cj.nuvioInstall().then((r) => r?.plugins && window.cj.nuvioList().then(setNuvio))}>
+              Install zip
+            </button>
+            <button data-nav className="btn small ghost" onClick={() => window.cj.nuvioReload().then(setNuvio)}>
+              Reload
+            </button>
+            <button data-nav className="btn small ghost" onClick={() => window.cj.nuvioOpenFolder()}>
+              Open folder
+            </button>
+          </div>
+        </div>
+        {nuvio?.plugins?.length ? (
+          nuvio.plugins.map((x) => (
+            <div key={x.id} className="setting-row">
+              <div>
+                <div className="label">{x.name}</div>
+                <div className="desc">{x.types.join(", ")}</div>
+              </div>
+              <button data-nav className="btn small ghost" onClick={() => window.cj.nuvioRemove(x.id).then((r) => setNuvio((n) => ({ ...n, ...r })))}>
+                Remove
+              </button>
+            </div>
+          ))
+        ) : (
+          <div className="setting-row">
+            <div className="desc">No Nuvio plugins installed.</div>
           </div>
         )}
       </div>

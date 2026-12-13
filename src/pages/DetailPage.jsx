@@ -62,10 +62,21 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
   useEffect(() => {
     if (!data) return;
     setExtSources([]);
-    window.cj
-      .extensionSources({ kind, id: String(id), title, season, episode: 1 })
-      .then((s) => setExtSources(s || []))
-      .catch(() => setExtSources([]));
+    const args = { kind, id: String(id), title, season, episode: 1 };
+    const ext = window.cj.extensionSources(args).catch(() => []);
+    // Nuvio plugins resolve by TMDB id; anime pages are keyed by AniList id, so match first.
+    const nuvio = (async () => {
+      if (kind !== "anime") return window.cj.nuvioSources(args).catch(() => ({ sources: [] }));
+      const found = await searchMulti(title).catch(() => null);
+      const hit = (found?.results || []).find((r) => r.media_type === "movie" || r.media_type === "tv");
+      if (!hit) return { sources: [] };
+      return window.cj
+        .nuvioSources({ ...args, mediaType: hit.media_type, id: String(hit.id) })
+        .catch(() => ({ sources: [] }));
+    })();
+    Promise.all([ext, nuvio]).then(([extList, nuvioRes]) =>
+      setExtSources([...(extList || []), ...((nuvioRes && nuvioRes.sources) || [])])
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, kind, id, season]);
 
@@ -219,6 +230,11 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
             <button data-nav className="btn ghost" disabled={busy !== null} onClick={() => startAnime(1)}>
               {busy === 1 ? "Resolving..." : "Play Episode 1"}
             </button>
+            {extSources.filter((s) => !s.error).map((s, i) => (
+              <button key={i} data-nav className="btn ghost" onClick={() => openExtSource(s)}>
+                {s.label} <span className="tiny">{s.plugin}</span>
+              </button>
+            ))}
             <span className="tiny" style={{ alignSelf: "center" }}>
               two anime sources - downloads are captured in the player
             </span>

@@ -46,6 +46,8 @@ electron/
     torrents.js        WebTorrent engine + streaming
     mediaServer.js     local range-capable media server
     allmanga.js        anime stream resolver (from Streambert)
+    nuvio.js           Nuvio/ClipBox plugin host (settings + sources)
+    nuvioRuntime.js    plugin sandbox, loader and stream normalization
 src/
   App.jsx              shell, routing, theme
   pages/               Home, Search, Detail, Downloads, Library, Settings

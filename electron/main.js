@@ -12,6 +12,7 @@ const party = require("./ipc/party");
 const subtitles = require("./ipc/subtitles");
 const allmanga = require("./ipc/allmanga");
 const hianime = require("./ipc/hianime");
+const nuvio = require("./ipc/nuvio");
 
 let mainWindow = null;
 let playerWindow = null;
@@ -194,6 +195,7 @@ if (!gotTheLock) {
     safe("subtitles", () => subtitles.register());
     safe("allmanga", () => allmanga.register());
     safe("hianime", () => hianime.register());
+    safe("nuvio", () => nuvio.register());
     createMainWindow();
   });
 

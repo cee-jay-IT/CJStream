@@ -68,6 +68,14 @@ contextBridge.exposeInMainWorld("cj", {
   extensionsInstall: () => ipcRenderer.invoke("extensions:install"),
   extensionSources: (args) => ipcRenderer.invoke("extensions:sources", args),
 
+  // nuvio plugins (the plugin format ClipBox runs)
+  nuvioList: () => ipcRenderer.invoke("nuvio:list"),
+  nuvioReload: () => ipcRenderer.invoke("nuvio:reload"),
+  nuvioOpenFolder: () => ipcRenderer.invoke("nuvio:open-folder"),
+  nuvioRemove: (id) => ipcRenderer.invoke("nuvio:remove", id),
+  nuvioInstall: () => ipcRenderer.invoke("nuvio:install"),
+  nuvioSources: (args) => ipcRenderer.invoke("nuvio:sources", args),
+
   // subtitles
   searchSubtitles: (args) => ipcRenderer.invoke("subtitles:search", args),
   fetchSubtitle: (args) => ipcRenderer.invoke("subtitles:fetch", args),
