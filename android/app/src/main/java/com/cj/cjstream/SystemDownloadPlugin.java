@@ -62,7 +62,7 @@ public class SystemDownloadPlugin extends Plugin {
 
     @PluginMethod
     public void query(PluginCall call) {
-        long id = call.getLong("id", -1);
+        long id = call.getLong("id", -1L);
         JSObject ret = new JSObject();
         try (Cursor c = manager().query(new DownloadManager.Query().setFilterById(id))) {
             if (c != null && c.moveToFirst()) {
@@ -80,7 +80,7 @@ public class SystemDownloadPlugin extends Plugin {
 
     @PluginMethod
     public void remove(PluginCall call) {
-        long id = call.getLong("id", -1);
+        long id = call.getLong("id", -1L);
         manager().remove(id);
         call.resolve();
     }
