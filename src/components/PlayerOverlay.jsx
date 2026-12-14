@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
+import { isTV } from "../lib/device.js";
 
 // Inline player overlay.
 // mode "embed": web page in a <webview> (ad popups are denied in the main process)
@@ -8,6 +9,8 @@ import Hls from "hls.js";
 // All secondary actions live in the 3-dot menu so the video keeps the whole screen.
 export default function PlayerOverlay({ player, onClose }) {
   const { mode = "embed", url, title, downloadUrl, progressKey, tmdbId, mediaType, season, episode } = player || {};
+  // TV keeps the remote-first HUD; phones keep the native touch controls.
+  const tv = isTV();
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -290,6 +293,7 @@ export default function PlayerOverlay({ player, onClose }) {
             <video
               ref={videoRef}
               playsInline
+              controls={!tv}
               onPlay={() => { setPlaying(true); onVideoState(true); }}
               onPause={() => { setPlaying(false); onVideoState(false); }}
               onSeeked={() => onVideoState(!videoRef.current?.paused)}
@@ -302,41 +306,47 @@ export default function PlayerOverlay({ player, onClose }) {
             </video>
             {hint ? <div className="player-hint">{hint}</div> : null}
 
-            {/* transport controls - reachable with a TV remote / gamepad */}
-            <div className="player-controls">
-              <button data-nav className="ctrl-btn" title="Back 10 seconds" onClick={() => seekBy(-10)}>
-                {"\u23EA"} 10
-              </button>
-              <button data-nav className="ctrl-btn" title={playing ? "Pause" : "Play"} onClick={togglePlay}>
-                {playing ? "\u275A\u275A" : "\u25B6"}
-              </button>
-              <button data-nav className="ctrl-btn" title="Forward 10 seconds" onClick={() => seekBy(10)}>
-                10 {"\u23E9"}
-              </button>
-              <span className="ctrl-time">{fmtClock(time)}</span>
-              <input
-                data-nav
-                className="seek"
-                type="range"
-                min="0"
-                max={duration || 0}
-                step="10"
-                value={Math.min(time, duration || 0)}
-                title="Seek"
-                onChange={(e) => {
-                  if (videoRef.current) videoRef.current.currentTime = Number(e.target.value);
-                }}
-              />
-              <span className="ctrl-time">{fmtClock(duration)}</span>
-              <button
-                data-nav
-                className="ctrl-btn"
-                title="Fullscreen"
-                onClick={() => (document.fullscreenElement ? document.exitFullscreen() : videoRef.current?.parentElement?.requestFullscreen?.())}
-              >
-                {"\u26F6"}
-              </button>
-            </div>
+            {/* TV HUD: centered transport buttons + seek row, all remote-reachable */}
+            {tv ? (
+              <div className="player-controls">
+                <div className="ctrl-buttons">
+                  <button data-nav className="ctrl-btn" title="Back 10 seconds" onClick={() => seekBy(-10)}>
+                    {"\u23EA"} 10
+                  </button>
+                  <button data-nav className="ctrl-btn ctrl-play" title={playing ? "Pause" : "Play"} onClick={togglePlay}>
+                    {playing ? "\u275A\u275A" : "\u25B6"}
+                  </button>
+                  <button data-nav className="ctrl-btn" title="Forward 10 seconds" onClick={() => seekBy(10)}>
+                    10 {"\u23E9"}
+                  </button>
+                </div>
+                <div className="ctrl-seek">
+                  <span className="ctrl-time">{fmtClock(time)}</span>
+                  <input
+                    data-nav
+                    className="seek"
+                    type="range"
+                    min="0"
+                    max={duration || 0}
+                    step="10"
+                    value={Math.min(time, duration || 0)}
+                    title="Seek"
+                    onChange={(e) => {
+                      if (videoRef.current) videoRef.current.currentTime = Number(e.target.value);
+                    }}
+                  />
+                  <span className="ctrl-time">{fmtClock(duration)}</span>
+                  <button
+                    data-nav
+                    className="ctrl-btn ctrl-fs"
+                    title="Fullscreen"
+                    onClick={() => (document.fullscreenElement ? document.exitFullscreen() : videoRef.current?.parentElement?.requestFullscreen?.())}
+                  >
+                    {"\u26F6"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </>
         )}
 

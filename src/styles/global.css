@@ -601,7 +601,7 @@ textarea:focus {
 .player-menu-btn:hover {
   background: rgba(0, 0, 0, 0.8);
 }
-/* transport controls over the video, sized for TV remotes */
+/* TV HUD over the video: transport buttons centered, seek row underneath */
 .player-controls {
   position: absolute;
   left: 50%;
@@ -609,25 +609,44 @@ textarea:focus {
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   width: min(720px, calc(100vw - 24px));
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
   background: rgba(0, 0, 0, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius);
   z-index: 55;
 }
+.ctrl-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 26px;
+  padding-bottom: 4px;
+}
 .ctrl-btn {
-  min-width: 46px;
-  height: 38px;
-  padding: 0 8px;
+  min-width: 56px;
+  height: 44px;
+  padding: 0 10px;
   color: #fff;
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: 15px;
   white-space: nowrap;
 }
 .ctrl-btn:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+.ctrl-play {
+  min-width: 64px;
+  font-size: 19px;
+}
+.ctrl-seek {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ctrl-fs {
+  min-width: 44px;
 }
 .ctrl-time {
   font-size: 12px;
@@ -643,19 +662,6 @@ textarea:focus {
   background: transparent;
   border: none;
   padding: 0;
-}
-@media (max-width: 700px) {
-  .player-controls {
-    gap: 4px;
-    padding: 6px 8px;
-  }
-  .ctrl-btn {
-    min-width: 40px;
-    padding: 0 4px;
-  }
-  .ctrl-time {
-    font-size: 10px;
-  }
 }
 .player-menu {
   position: absolute;
