@@ -1,3 +1,5 @@
+import Logo from "./Logo.jsx";
+
 const ITEMS = [
   { id: "home", label: "Home", icon: "\u2302" },
   { id: "search", label: "Search", icon: "\u2315" },
@@ -6,9 +8,18 @@ const ITEMS = [
   { id: "settings", label: "Settings", icon: "\u2699" },
 ];
 
-export default function Sidebar({ active, onNavigate }) {
+export default function Sidebar({ active, onNavigate, collapsed, onToggle }) {
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
+      <button
+        data-nav
+        className="rail-toggle"
+        onClick={onToggle}
+        title={collapsed ? "Expand menu" : "Collapse menu"}
+      >
+        <span className="ico">{collapsed ? "\u00BB" : "\u00AB"}</span>
+        {collapsed ? null : <span className="lbl">Collapse</span>}
+      </button>
       <nav>
         {ITEMS.map((item) => (
           <button
@@ -16,8 +27,9 @@ export default function Sidebar({ active, onNavigate }) {
             data-nav
             className={`nav-item${active === item.id ? " active" : ""}`}
             onClick={() => onNavigate(item.id)}
+            title={item.label}
           >
-            <span className="ico">{item.icon}</span> {item.label}
+            <span className="ico">{item.icon}</span> <span className="lbl">{item.label}</span>
           </button>
         ))}
       </nav>
@@ -25,6 +37,9 @@ export default function Sidebar({ active, onNavigate }) {
         CJ STREAM v0.1
         <br />
         minimal. yours.
+      </div>
+      <div className="rail-logo" title="CJ Stream">
+        <Logo size={15} withStream={false} />
       </div>
     </aside>
   );

@@ -2,6 +2,7 @@
 import Titlebar from "./components/Titlebar.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import useSpatialNav from "./lib/useSpatialNav.js";
+import { isDesktop } from "./lib/device.js";
 import HomePage from "./pages/HomePage.jsx";
 import SearchPage from "./pages/SearchPage.jsx";
 import DetailPage from "./pages/DetailPage.jsx";
@@ -18,12 +19,15 @@ export default function App() {
   const [route, setRoute] = useState(HOME);
   const [video, setVideo] = useState(null); // { url, title, downloadUrl }
   const [toast, setToast] = useState(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const stack = useRef([]);
 
   useEffect(() => {
     window.cj.getSettings().then((s) => {
       setSettings(s);
       document.documentElement.dataset.theme = s.theme || "dark";
+      // thin icon rail by default on phone-width screens, full menu on desktop/TV
+      setSidebarCollapsed(s.sidebarCollapsed ?? window.innerWidth < 700);
     });
   }, []);
 
@@ -92,12 +96,18 @@ export default function App() {
     if (patch.theme) document.documentElement.dataset.theme = patch.theme;
   }, []);
 
+  const toggleSidebar = useCallback(() => {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    window.cj.setSettings({ sidebarCollapsed: next });
+  }, [sidebarCollapsed]);
+
   const openVideo = useCallback((v) => setVideo(v), []);
 
   if (!settings) {
     return (
       <div className="app">
-        <Titlebar />
+        {isDesktop() ? <Titlebar /> : null}
         <div className="spinner" />
       </div>
     );
@@ -107,9 +117,14 @@ export default function App() {
 
   return (
     <div className="app">
-      <Titlebar />
+      {isDesktop() ? <Titlebar /> : null}
       <div className="shell">
-        <Sidebar active={route.name} onNavigate={(id) => navigate(id)} />
+        <Sidebar
+          active={route.name}
+          onNavigate={(id) => navigate(id)}
+          collapsed={sidebarCollapsed}
+          onToggle={toggleSidebar}
+        />
         <main className="main">
           {route.name === "home" && <HomePage {...props} />}
           {route.name === "search" && <SearchPage {...props} params={route.params} />}

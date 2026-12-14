@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { trendingMovies, trendingTV, animeTrending, animePopular, imgUrl } from "../lib/api";
 import Row from "../components/Row.jsx";
 import MediaCard from "../components/MediaCard.jsx";
+import { isDesktop } from "../lib/device.js";
 
 export default function HomePage({ navigate }) {
   const [movies, setMovies] = useState([]);
@@ -9,13 +10,17 @@ export default function HomePage({ navigate }) {
   const [anime, setAnime] = useState([]);
   const [animePop, setAnimePop] = useState([]);
   const [error, setError] = useState(null);
+  // Anime playback does not work on Android yet - the section is desktop-only.
+  const showAnime = isDesktop();
 
   useEffect(() => {
     trendingMovies().then((d) => setMovies(d.results || [])).catch((e) => setError(e.message));
     trendingTV().then((d) => setTv(d.results || [])).catch((e) => setError(e.message));
-    animeTrending().then(setAnime).catch((e) => setError(e.message));
-    animePopular().then(setAnimePop).catch(() => {});
-  }, []);
+    if (showAnime) {
+      animeTrending().then(setAnime).catch((e) => setError(e.message));
+      animePopular().then(setAnimePop).catch(() => {});
+    }
+  }, [showAnime]);
 
   const openMovie = (m) => navigate("detail", { kind: "movie", id: m.id, title: m.title });
   const openTV = (m) => navigate("detail", { kind: "tv", id: m.id, title: m.name });
@@ -29,18 +34,20 @@ export default function HomePage({ navigate }) {
       </h1>
       {error ? <div className="empty">Some sources failed: {error}</div> : null}
 
-      <Row title="Anime - Trending">
-        {anime.map((m) => (
-          <MediaCard
-            key={m.id}
-            poster={m.coverImage?.large}
-            title={m.title?.english || m.title?.romaji}
-            sub={m.seasonYear}
-            badge="ANIME"
-            onClick={() => openAnime(m)}
-          />
-        ))}
-      </Row>
+      {showAnime ? (
+        <Row title="Anime - Trending">
+          {anime.map((m) => (
+            <MediaCard
+              key={m.id}
+              poster={m.coverImage?.large}
+              title={m.title?.english || m.title?.romaji}
+              sub={m.seasonYear}
+              badge="ANIME"
+              onClick={() => openAnime(m)}
+            />
+          ))}
+        </Row>
+      ) : null}
 
       <Row title="Movies - Trending">
         {movies.map((m) => (
@@ -66,18 +73,20 @@ export default function HomePage({ navigate }) {
         ))}
       </Row>
 
-      <Row title="Anime - Popular">
-        {animePop.map((m) => (
-          <MediaCard
-            key={m.id}
-            poster={m.coverImage?.large}
-            title={m.title?.english || m.title?.romaji}
-            sub={m.averageScore ? `${m.averageScore}%` : ""}
-            badge="ANIME"
-            onClick={() => openAnime(m)}
-          />
-        ))}
-      </Row>
+      {showAnime ? (
+        <Row title="Anime - Popular">
+          {animePop.map((m) => (
+            <MediaCard
+              key={m.id}
+              poster={m.coverImage?.large}
+              title={m.title?.english || m.title?.romaji}
+              sub={m.averageScore ? `${m.averageScore}%` : ""}
+              badge="ANIME"
+              onClick={() => openAnime(m)}
+            />
+          ))}
+        </Row>
+      ) : null}
     </div>
   );
 }

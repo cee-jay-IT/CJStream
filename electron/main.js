@@ -13,6 +13,7 @@ const subtitles = require("./ipc/subtitles");
 const allmanga = require("./ipc/allmanga");
 const hianime = require("./ipc/hianime");
 const nuvio = require("./ipc/nuvio");
+const adblock = require("./ipc/adblock");
 
 let mainWindow = null;
 let playerWindow = null;
@@ -196,6 +197,7 @@ if (!gotTheLock) {
     safe("allmanga", () => allmanga.register());
     safe("hianime", () => hianime.register());
     safe("nuvio", () => nuvio.register());
+    safe("adblock", () => adblock.register());
     createMainWindow();
   });
 

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { searchMulti, animeSearch, imgUrl } from "../lib/api";
 import MediaCard from "../components/MediaCard.jsx";
+import { isDesktop } from "../lib/device.js";
 
-const TABS = [
+const ALL_TABS = [
   { id: "all", label: "All" },
   { id: "movies", label: "Movies" },
   { id: "series", label: "Series" },
@@ -16,6 +17,9 @@ export default function SearchPage({ navigate, params }) {
   const [animeResults, setAnimeResults] = useState([]);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
+  // Anime search/playback is desktop-only for now.
+  const showAnime = isDesktop();
+  const TABS = showAnime ? ALL_TABS : ALL_TABS.filter((t) => t.id !== "anime");
 
   useEffect(() => {
     if (params?.q) run();
@@ -29,7 +33,7 @@ export default function SearchPage({ navigate, params }) {
     setBusy(true);
     setSearched(true);
     try {
-      const [t, a] = await Promise.allSettled([searchMulti(query), animeSearch(query)]);
+      const [t, a] = await Promise.allSettled([searchMulti(query), showAnime ? animeSearch(query) : Promise.resolve([])]);
       setTmdbResults(t.status === "fulfilled" ? (t.value.results || []).filter((r) => r.media_type !== "person") : []);
       setAnimeResults(a.status === "fulfilled" ? a.value : []);
     } finally {
