@@ -38,6 +38,20 @@ not required) while staying installable on phones:
 Downloads fall back from public Documents to the app's external files folder
 on Android 11+, where public storage is not writable.
 
+## Downloads
+
+Every download is tracked with live progress and listed on the Downloads page
+(with Cancel / Retry / Delete). There are two paths:
+
+- **Direct files (mp4...)**: handed to Android's `DownloadManager` through the
+  `SystemDownload` plugin (`SystemDownloadPlugin.java`). It keeps downloading
+  after the app is closed, shows a notification, and asks for the notification
+  permission on Android 13+. Files land in
+  `Android/data/com.cj.cjstream/files/CJStream/`.
+- **HLS playlists (m3u8)**: fetched segment by segment in the page and merged
+  into one playable `.ts` file, with segment-based progress. This requires the
+  app to stay open - Android cannot run page JavaScript in the background.
+
 ## Ad blocking
 
 CJ Stream blocks ads, trackers and redirect domains at the network layer on

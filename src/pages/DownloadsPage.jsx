@@ -99,6 +99,17 @@ export default function DownloadsPage({ openVideo, toast }) {
                 <button data-nav className="btn small" onClick={() => playDownload(d)}>
                   Play
                 </button>
+              ) : d.status === "error" || d.status === "cancelled" ? (
+                <button
+                  data-nav
+                  className="btn small"
+                  onClick={() => {
+                    window.cj.deleteDownload(d.id);
+                    window.cj.startDownload({ url: d.url, title: d.title });
+                  }}
+                >
+                  Retry
+                </button>
               ) : (
                 <button data-nav className="btn small ghost" onClick={() => window.cj.cancelDownload(d.id)}>
                   Cancel

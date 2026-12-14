@@ -894,7 +894,96 @@ video::cue {
   display: flex;
 }
 
-/* ---- phone layout: no titlebar, edge-to-edge, safe areas ---- */
+/* ---- fluid layout: everything scales with the screen size ---- */
+html,
+body,
+#root {
+  height: 100dvh; /* fits the visible screen, even with browser chrome */
+}
+.main {
+  padding: clamp(14px, 2.4vw, 36px) clamp(12px, 3vw, 52px) clamp(28px, 4vw, 60px);
+}
+body {
+  font-size: clamp(14px, 1vw, 17px);
+}
+.h1 {
+  font-size: clamp(22px, 2.2vw, 34px);
+}
+.h2 {
+  font-size: clamp(15px, 1.3vw, 22px);
+}
+.sidebar {
+  width: clamp(168px, 14vw, 232px);
+}
+.nav-item {
+  font-size: clamp(13px, 0.95vw, 16px);
+  padding: clamp(9px, 0.8vw, 13px) clamp(8px, 0.8vw, 14px);
+}
+.card {
+  width: clamp(104px, 10.5vw, 196px);
+}
+.card .poster {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+.card .title {
+  font-size: clamp(12px, 0.95vw, 15px);
+}
+.btn {
+  padding: clamp(9px, 0.8vw, 12px) clamp(14px, 1.2vw, 20px);
+  font-size: clamp(13px, 0.95vw, 16px);
+}
+.ep-row img,
+.ep-thumb {
+  width: clamp(96px, 9vw, 168px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.ep-name {
+  font-size: clamp(13px, 0.95vw, 15px);
+}
+.cast-card,
+.cast-card img,
+.cast-thumb {
+  width: clamp(84px, 7vw, 120px);
+}
+.cast-card img,
+.cast-thumb {
+  height: auto;
+  aspect-ratio: 104 / 132;
+}
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(104px, 10vw, 160px), 1fr));
+}
+.searchbar input {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+.detail-hero .content {
+  flex-wrap: wrap;
+}
+.detail-hero .poster {
+  width: clamp(96px, 12vw, 150px);
+}
+.setting-row,
+.dl-item {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tabs {
+  flex-wrap: wrap;
+}
+.player-menu,
+.player-subpanel {
+  max-width: calc(100vw - 28px);
+}
+.toast {
+  max-width: min(420px, calc(100vw - 40px));
+}
+
+/* ---- phone extras: no titlebar, edge-to-edge, safe areas ---- */
 @media (max-width: 700px) {
   .app {
     padding-top: env(safe-area-inset-top, 0px);
@@ -902,52 +991,31 @@ video::cue {
     padding-right: env(safe-area-inset-right, 0px);
   }
   .main {
-    padding: 16px 14px calc(28px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
-  .h1 { font-size: 22px; }
-  .h2 { font-size: 16px; letter-spacing: 0.3px; }
-  .row { margin-bottom: 22px; }
-  .row-head { margin-bottom: 8px; }
+  .sidebar {
+    width: 148px;
+    padding: 12px 6px;
+  }
+  .sidebar .foot {
+    display: none;
+  }
+  .row {
+    margin-bottom: 22px;
+  }
+  .row-head {
+    margin-bottom: 8px;
+  }
   .row-scroller {
     gap: 10px;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
   }
   .card {
-    width: 42vw;
-    min-width: 108px;
-    max-width: 154px;
+    width: min(42vw, 154px);
     scroll-snap-align: start;
   }
-  .card .poster {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2 / 3;
+  .nav-item {
+    padding: 13px 0;
   }
-  .card .title { font-size: 12px; }
-  .nav-item { padding: 13px 0; }
-  .sidebar { padding: 12px 6px; }
-  .sidebar .foot { display: none; }
-  .btn { padding: 11px 16px; }
-  .ep-row img, .ep-thumb { width: 96px; height: 54px; }
-  .cast-card, .cast-card img, .cast-thumb { width: 84px; }
-  .cast-card img, .cast-thumb { height: 108px; }
-  .player-bar { gap: 6px; }
-}
-
-/* ---- TV layout: 10-foot UI ---- */
-@media (min-width: 1500px) {
-  body { font-size: 17px; }
-  .h1 { font-size: 34px; }
-  .h2 { font-size: 22px; }
-  .main { padding: 36px 52px 60px; }
-  .sidebar { width: 232px; }
-  .nav-item { font-size: 16px; padding: 13px 14px; }
-  .card { width: 196px; }
-  .card .poster { width: 196px; height: 294px; }
-  .card .title { font-size: 15px; }
-  .btn { padding: 12px 20px; font-size: 16px; }
-  .ep-row img, .ep-thumb { width: 168px; height: 94px; }
-  .ep-name { font-size: 15px; }
-  .ep-desc { font-size: 13px; }
 }
