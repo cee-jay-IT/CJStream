@@ -8,6 +8,8 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -43,3 +45,15 @@ jobs:
         with:
           name: cj-stream-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      # A release asset has a stable, shareable URL (the artifact endpoint
+      # expires and has been unreliable from some networks).
+      - name: Publish APK release asset
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: CJ Stream - latest APK
+          body: Built from ${{ github.sha }} by the Android APK workflow.
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
