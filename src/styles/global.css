@@ -601,23 +601,61 @@ textarea:focus {
 .player-menu-btn:hover {
   background: rgba(0, 0, 0, 0.8);
 }
-/* play/pause for TV remotes: same look as the 3-dot button, top left */
-.player-play-btn {
+/* transport controls over the video, sized for TV remotes */
+.player-controls {
   position: absolute;
-  top: calc(14px + env(safe-area-inset-top, 0px));
-  left: calc(14px + env(safe-area-inset-left, 0px));
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  font-size: 15px;
-  line-height: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  width: min(720px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius);
   z-index: 55;
 }
-.player-play-btn:hover {
-  background: rgba(0, 0, 0, 0.8);
+.ctrl-btn {
+  min-width: 46px;
+  height: 38px;
+  padding: 0 8px;
+  color: #fff;
+  border-radius: var(--radius);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.ctrl-time {
+  font-size: 12px;
+  color: #cfcfcf;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.seek {
+  flex: 1;
+  min-width: 60px;
+  height: 28px;
+  accent-color: #ffffff;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+@media (max-width: 700px) {
+  .player-controls {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .ctrl-btn {
+    min-width: 40px;
+    padding: 0 4px;
+  }
+  .ctrl-time {
+    font-size: 10px;
+  }
 }
 .player-menu {
   position: absolute;

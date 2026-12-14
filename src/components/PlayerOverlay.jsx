@@ -12,6 +12,8 @@ export default function PlayerOverlay({ player, onClose }) {
   const hlsRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [captured, setCaptured] = useState(null);
   const [hint, setHint] = useState(false);
   const [audioTracks, setAudioTracks] = useState([]);
@@ -49,6 +51,26 @@ export default function PlayerOverlay({ player, onClose }) {
   const flash = (text) => {
     setHint(text);
     setTimeout(() => setHint(false), 900);
+  };
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) v.play().catch(() => {});
+    else v.pause();
+  };
+  const seekBy = (delta) => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + delta));
+    flash(`${delta > 0 ? "+" : ""}${delta}s`);
+  };
+  const fmtClock = (sec) => {
+    if (!sec || isNaN(sec)) return "0:00";
+    const s = Math.floor(sec % 60);
+    const m = Math.floor((sec / 60) % 60);
+    const h = Math.floor(sec / 3600);
+    return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
   };
 
   // video setup, progress restore, hls tracks
@@ -267,35 +289,56 @@ export default function PlayerOverlay({ player, onClose }) {
           <>
             <video
               ref={videoRef}
-              controls
               playsInline
               onPlay={() => { setPlaying(true); onVideoState(true); }}
               onPause={() => { setPlaying(false); onVideoState(false); }}
               onSeeked={() => onVideoState(!videoRef.current?.paused)}
+              onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
             >
               {subs.map((t, i) => (
                 <track key={t.url} kind="subtitles" src={t.url} label={t.label} default={t.url === subUrl || (i === 0 && !subUrl)} />
               ))}
             </video>
             {hint ? <div className="player-hint">{hint}</div> : null}
+
+            {/* transport controls - reachable with a TV remote / gamepad */}
+            <div className="player-controls">
+              <button data-nav className="ctrl-btn" title="Back 10 seconds" onClick={() => seekBy(-10)}>
+                {"\u23EA"} 10
+              </button>
+              <button data-nav className="ctrl-btn" title={playing ? "Pause" : "Play"} onClick={togglePlay}>
+                {playing ? "\u275A\u275A" : "\u25B6"}
+              </button>
+              <button data-nav className="ctrl-btn" title="Forward 10 seconds" onClick={() => seekBy(10)}>
+                10 {"\u23E9"}
+              </button>
+              <span className="ctrl-time">{fmtClock(time)}</span>
+              <input
+                data-nav
+                className="seek"
+                type="range"
+                min="0"
+                max={duration || 0}
+                step="10"
+                value={Math.min(time, duration || 0)}
+                title="Seek"
+                onChange={(e) => {
+                  if (videoRef.current) videoRef.current.currentTime = Number(e.target.value);
+                }}
+              />
+              <span className="ctrl-time">{fmtClock(duration)}</span>
+              <button
+                data-nav
+                className="ctrl-btn"
+                title="Fullscreen"
+                onClick={() => (document.fullscreenElement ? document.exitFullscreen() : videoRef.current?.parentElement?.requestFullscreen?.())}
+              >
+                {"\u26F6"}
+              </button>
+            </div>
           </>
         )}
-
-        {mode === "video" ? (
-          <button
-            data-nav
-            className="player-play-btn"
-            title={playing ? "Pause" : "Play"}
-            onClick={() => {
-              const v = videoRef.current;
-              if (!v) return;
-              if (v.paused) v.play().catch(() => {});
-              else v.pause();
-            }}
-          >
-            {playing ? "\u275A\u275A" : "\u25B6"}
-          </button>
-        ) : null}
 
         <button
           data-nav
