@@ -89,8 +89,6 @@ textarea:focus {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
   box-shadow: 0 0 0 2px var(--bg), 0 0 18px rgba(255, 255, 255, 0.18);
-  position: relative;
-  z-index: 3;
 }
 :root[data-theme="light"] [data-nav]:focus,
 :root[data-theme="light"] [data-nav]:focus-visible {
