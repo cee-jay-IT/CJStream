@@ -6,12 +6,13 @@ import Hls from "hls.js";
 // mode "video": direct stream in a <video> with keyboard controls, subtitles,
 // audio-track selection, watch-party sync and progress save.
 // All secondary actions live in the 3-dot menu so the video keeps the whole screen.
-export default function PlayerOverlay({ player, onClose }) {
+export default function PlayerOverlay({ player, hud, onClose }) {
   const { mode = "embed", url, title, downloadUrl, progressKey, tmdbId, mediaType, season, episode } = player || {};
   // Touch screens keep the native video controls; anything without touch
   // (TV remotes, gamepads, desktop keyboard) gets the remote-first HUD.
   // maxTouchPoints is reliable - many TV WebViews still define ontouchstart.
-  const touch = (navigator.maxTouchPoints || 0) > 0;
+  // Settings -> Player controls can override the detection ("tv" / "touch").
+  const touch = hud === "tv" ? false : hud === "touch" ? true : (navigator.maxTouchPoints || 0) > 0;
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);

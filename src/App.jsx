@@ -133,7 +133,7 @@ export default function App() {
           {route.name === "settings" && <SettingsPage {...props} />}
         </main>
       </div>
-      {video && <PlayerOverlay player={video} onClose={() => setVideo(null)} />}
+      {video && <PlayerOverlay player={video} hud={settings.playerHud} onClose={() => setVideo(null)} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

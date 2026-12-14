@@ -25,7 +25,7 @@ if (!window.cj) {
     }
   };
   const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-  const defaults = { theme: "dark", downloadDir: "downloads", downloaderFolder: "", tmdbLanguage: "en-US", subtitleLang: "en", reduceMotion: false, playerSource: "vidsrc" };
+  const defaults = { theme: "dark", downloadDir: "downloads", downloaderFolder: "", tmdbLanguage: "en-US", subtitleLang: "en", reduceMotion: false, playerSource: "vidsrc", playerHud: "auto" };
   const getSettings = () => ({ ...defaults, ...read("cj_settings", {}) });
 
   let partySocket = null;

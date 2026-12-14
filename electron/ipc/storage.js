@@ -27,6 +27,7 @@ const DEFAULTS = () => ({
   subtitleLang: "en",
   reduceMotion: false,
   playerSource: "vidsrc",
+  playerHud: "auto",
 });
 
 function readJson(file, fallback) {

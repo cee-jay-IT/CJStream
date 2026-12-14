@@ -68,6 +68,17 @@ export default function SettingsPage({ settings, updateSettings }) {
             <option value="pt">Portuguese</option>
           </select>
         </div>
+        <div className="setting-row">
+          <div>
+            <div className="label">Player controls</div>
+            <div className="desc">TV shows the remote HUD (play, seek, 10s skip); Touch keeps the native video controls</div>
+          </div>
+          <select data-nav value={settings.playerHud || "auto"} onChange={(e) => updateSettings({ playerHud: e.target.value })}>
+            <option value="auto">Auto</option>
+            <option value="tv">TV / remote</option>
+            <option value="touch">Touch</option>
+          </select>
+        </div>
       </div>
 
       <div className="setting-group">
