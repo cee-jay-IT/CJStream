@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fmtBytes } from "../lib/api.js";
+import { isDesktop } from "../lib/device.js";
 
 export default function DownloadsPage({ openVideo, toast }) {
   const [tab, setTab] = useState("streams");
@@ -73,9 +74,11 @@ export default function DownloadsPage({ openVideo, toast }) {
         <button data-nav className={`tab${tab === "streams" ? " active" : ""}`} onClick={() => setTab("streams")}>
           Streams
         </button>
-        <button data-nav className={`tab${tab === "torrents" ? " active" : ""}`} onClick={() => setTab("torrents")}>
-          Torrents
-        </button>
+        {isDesktop() ? (
+          <button data-nav className={`tab${tab === "torrents" ? " active" : ""}`} onClick={() => setTab("torrents")}>
+            Torrents
+          </button>
+        ) : null}
       </div>
 
       {tab === "streams" && (
@@ -123,7 +126,7 @@ export default function DownloadsPage({ openVideo, toast }) {
         </div>
       )}
 
-      {tab === "torrents" && (
+      {tab === "torrents" && isDesktop() && (
         <div>
           <div className="searchbar">
             <input

@@ -416,9 +416,12 @@ export default function PlayerOverlay({ player, hud, onClose }) {
               </>
             ) : (
               <div style={{ display: "flex", gap: 6 }}>
-                <button data-nav className="btn small ghost" style={{ flex: 1 }} onClick={startParty} title="Host a watch party">
-                  Party
-                </button>
+                {/* hosting needs the desktop shell; joining works everywhere */}
+                {navigator.userAgent.includes("Electron") ? (
+                  <button data-nav className="btn small ghost" style={{ flex: 1 }} onClick={startParty} title="Host a watch party">
+                    Party
+                  </button>
+                ) : null}
                 <button data-nav className="btn small ghost" style={{ flex: 1 }} onClick={joinParty} title="Join a watch party">
                   Join
                 </button>

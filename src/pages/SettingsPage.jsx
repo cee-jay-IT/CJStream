@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isDesktop } from "../lib/device.js";
 
 export default function SettingsPage({ settings, updateSettings }) {
   const [ext, setExt] = useState(null);
@@ -35,27 +36,32 @@ export default function SettingsPage({ settings, updateSettings }) {
             </button>
           </div>
         </div>
-        <div className="setting-row">
-          <div>
-            <div className="label">Download folder</div>
-            <div className="path">{settings.downloadDir}</div>
-          </div>
-          <button data-nav className="btn small ghost" onClick={() => pick("downloadDir")}>
-            Change
-          </button>
-        </div>
-        <div className="setting-row">
-          <div>
-            <div className="label">Downloader folder (vid-dl)</div>
-            <div className="desc">
-              {settings.downloaderFolder ? "Configured" : "Not configured - HLS downloads will fail"}
+        {/* folder pickers only exist in the Electron shell */}
+        {isDesktop() ? (
+          <>
+            <div className="setting-row">
+              <div>
+                <div className="label">Download folder</div>
+                <div className="path">{settings.downloadDir}</div>
+              </div>
+              <button data-nav className="btn small ghost" onClick={() => pick("downloadDir")}>
+                Change
+              </button>
             </div>
-            <div className="path">{settings.downloaderFolder || "(none)"}</div>
-          </div>
-          <button data-nav className="btn small ghost" onClick={() => pick("downloaderFolder")}>
-            Change
-          </button>
-        </div>
+            <div className="setting-row">
+              <div>
+                <div className="label">Downloader folder (vid-dl)</div>
+                <div className="desc">
+                  {settings.downloaderFolder ? "Configured" : "Not configured - HLS downloads will fail"}
+                </div>
+                <div className="path">{settings.downloaderFolder || "(none)"}</div>
+              </div>
+              <button data-nav className="btn small ghost" onClick={() => pick("downloaderFolder")}>
+                Change
+              </button>
+            </div>
+          </>
+        ) : null}
         <div className="setting-row">
           <div>
             <div className="label">Subtitle language</div>
@@ -81,7 +87,8 @@ export default function SettingsPage({ settings, updateSettings }) {
         </div>
       </div>
 
-      <div className="setting-group">
+      {/* plugin hosts only run in the Electron shell */}
+      <div className="setting-group" hidden={!isDesktop()}>
         <div className="setting-row">
           <div>
             <div className="label">Extensions</div>
@@ -123,7 +130,7 @@ export default function SettingsPage({ settings, updateSettings }) {
         )}
       </div>
 
-      <div className="setting-group">
+      <div className="setting-group" hidden={!isDesktop()}>
         <div className="setting-row">
           <div>
             <div className="label">Nuvio plugins</div>
