@@ -40,6 +40,25 @@ function bestInDirection(current, dir) {
   return best;
 }
 
+// Scroll the nearest scrollable ancestor when there is nothing left to focus,
+// so a D-pad can always travel to the end of a long page.
+function scrollIn(dir, from) {
+  let el = from?.parentElement;
+  while (el && el !== document.body) {
+    const style = getComputedStyle(el);
+    if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight) break;
+    el = el.parentElement;
+  }
+  const scroller = el && el !== document.body ? el : document.scrollingElement;
+  if (!scroller) return;
+  const step = Math.round(Math.min(scroller.clientHeight, 900) * 0.6);
+  scroller.scrollBy({
+    top: dir === "down" ? step : dir === "up" ? -step : 0,
+    left: dir === "right" ? step : dir === "left" ? -step : 0,
+    behavior: "smooth",
+  });
+}
+
 function move(dir, from) {
   const current = from || document.activeElement;
   if (!current || (!from && !current.hasAttribute?.("data-nav"))) {
@@ -53,6 +72,8 @@ function move(dir, from) {
   if (next) {
     next.focus();
     next.scrollIntoView({ block: "nearest", inline: "nearest" });
+  } else {
+    scrollIn(dir, current);
   }
 }
 
