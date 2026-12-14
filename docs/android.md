@@ -38,6 +38,21 @@ not required) while staying installable on phones:
 Downloads fall back from public Documents to the app's external files folder
 on Android 11+, where public storage is not writable.
 
+## Ad blocking
+
+CJ Stream blocks ads, trackers and redirect domains at the network layer on
+both platforms, using host lists compiled from the same public filter lists
+uBlock Origin uses:
+
+- regenerate the list with `node scripts/build-adblock-list.js`
+- it writes `adblock/hosts.txt` (Electron, applied via `webRequest` in
+  `electron/ipc/adblock.js`) and `android/app/src/main/assets/adblock_hosts.txt`
+  (Android WebView, applied in `MainActivity.shouldInterceptRequest`)
+
+Popups are disabled too (`window.open` is denied in Electron, multiple windows
+and JavaScript-opened windows are off in the WebView), and `intent://` /
+`market://` redirects are blocked, which removes most "random redirect" pages.
+
 ## Building the APK
 
 Requires the Android SDK (Android Studio or command-line tools + JDK):
