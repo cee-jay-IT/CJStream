@@ -586,8 +586,8 @@ textarea:focus {
 /* 3-dot options button + panel, top right of the player */
 .player-menu-btn {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
   width: 42px;
   height: 42px;
   border-radius: 50%;
@@ -603,8 +603,8 @@ textarea:focus {
 }
 .player-menu {
   position: absolute;
-  top: 64px;
-  right: 14px;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
   width: 280px;
   max-height: calc(100% - 84px);
   overflow-y: auto;
@@ -618,6 +618,23 @@ textarea:focus {
   border-radius: var(--radius);
   z-index: 56;
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.65);
+}
+/* portrait (phone held upright): the panel becomes a full-width sheet instead
+   of a right-anchored popover, and the subtitle panel spans the bottom */
+@media (orientation: portrait) {
+  .player-menu {
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    width: auto;
+    max-height: 58%;
+  }
+  .player-subpanel {
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-height: 50%;
+  }
 }
 .player-menu-title {
   font-size: 13px;
