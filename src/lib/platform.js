@@ -102,6 +102,23 @@ if (!window.cj) {
       fire("download", { id, title: title || safe, url, status: "downloading", progress: 0, ts: Date.now() });
 
       const save = async (name, data) => {
+        // Plain web / iPad Safari: the Filesystem web implementation writes to
+        // IndexedDB, where the user can never find the file. Trigger a normal
+        // download instead so Safari/Files keeps it.
+        if (!Capacitor.isNativePlatform()) {
+          const bin = atob(data);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blobUrl = URL.createObjectURL(new Blob([bytes]));
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+          return { uri: name };
+        }
         let lastError;
         for (const directory of [Directory.Documents, Directory.External, Directory.Data]) {
           try {

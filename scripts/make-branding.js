@@ -80,6 +80,14 @@ async function main() {
     count++;
     console.log("icon  ", path.relative(res, file), `${w}x${h}`);
   }
+  // web / PWA icons (iPad home screen + manifest)
+  const pub = path.join(__dirname, "..", "public");
+  fs.mkdirSync(pub, { recursive: true });
+  for (const [name, size] of [["icon-192.png", 192], ["icon-512.png", 512], ["apple-touch-icon.png", 180]]) {
+    fs.writeFileSync(path.join(pub, name), await render(logoHtml(size, size), size, size));
+    count++;
+    console.log("web   ", name, `${size}x${size}`);
+  }
   console.log(`done: ${count} images`);
   app.quit();
 }

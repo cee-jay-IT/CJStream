@@ -960,6 +960,7 @@ video::cue {
 html,
 body,
 #root {
+  height: 100vh; /* fallback for older WebViews */
   height: 100dvh; /* fits the visible screen, even with browser chrome */
 }
 .main {
