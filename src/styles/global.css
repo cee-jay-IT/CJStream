@@ -1018,4 +1018,12 @@ body {
   .nav-item {
     padding: 13px 0;
   }
+  /* download cards: title/progress on its own line, actions below */
+  .dl-item {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .dl-item .info {
+    flex: 1 1 100%;
+  }
 }
