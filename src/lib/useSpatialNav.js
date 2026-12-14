@@ -118,6 +118,8 @@ export default function useSpatialNav() {
       }
       if (e.key === "Enter" || e.key === " " || e.key === "Select" || CODE_ACTIVATE.includes(e.keyCode)) {
         if (typing) return; // forms handle Enter themselves
+        // dropdowns only open from the native key action - click() can't do it
+        if (tag === "select") return;
         e.preventDefault();
         activate();
         return;
