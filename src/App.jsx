@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
 import Titlebar from "./components/Titlebar.jsx";
 import Sidebar from "./components/Sidebar.jsx";
+import Splash from "./components/Splash.jsx";
 import useSpatialNav from "./lib/useSpatialNav.js";
 import { isDesktop } from "./lib/device.js";
 import HomePage from "./pages/HomePage.jsx";
@@ -107,12 +108,7 @@ export default function App() {
   const openVideo = useCallback((v) => setVideo(v), []);
 
   if (!settings) {
-    return (
-      <div className="app">
-        {isDesktop() ? <Titlebar /> : null}
-        <div className="spinner" />
-      </div>
-    );
+    return <Splash />;
   }
 
   const props = { navigate, back, settings, updateSettings, openVideo, toast: setToast };
