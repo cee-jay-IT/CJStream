@@ -253,7 +253,11 @@ export default function PlayerOverlay({ player, onClose }) {
           data-nav
           className="player-menu-btn"
           title="Options"
-          onClick={() => setMenuOpen((o) => !o)}
+          onClick={() => {
+            // the same button also dismisses the subtitle panel on touch
+            setSubOptions(null);
+            setMenuOpen((o) => !o);
+          }}
         >
           {"\u22EE"}
         </button>
@@ -335,9 +339,6 @@ export default function PlayerOverlay({ player, onClose }) {
         {subOptions ? (
           <div className="player-subpanel">
             <div className="subpanel-head">
-              <button data-nav className="subpanel-x" title="Close" onClick={() => setSubOptions(null)}>
-                {"\u00D7"}
-              </button>
               <div className="tiny">Subtitles - pick one</div>
             </div>
             {subOptions.map((s, i) => (

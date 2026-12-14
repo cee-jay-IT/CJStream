@@ -735,22 +735,6 @@ video::cue {
   gap: 8px;
   margin-bottom: 8px;
 }
-.subpanel-x {
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 15px;
-  line-height: 1;
-}
-.subpanel-x:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
-}
 .player-chat {
   position: absolute; left: 16px; bottom: 60px; width: 280px;
   display: flex; flex-direction: column; gap: 3px; pointer-events: none;
