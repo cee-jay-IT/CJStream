@@ -145,7 +145,12 @@ export default function useSpatialNav() {
         }
         const a = !!pad.buttons[0]?.pressed;
         const b = !!pad.buttons[1]?.pressed || !!pad.buttons[9]?.pressed;
-        if (a && !edge.a) activate();
+        if (a && !edge.a) {
+          // with a button focused, press it; otherwise let the active screen
+          // (e.g. the player) react - that is how A plays/pauses a video
+          if (document.activeElement?.hasAttribute?.("data-nav")) activate();
+          else window.dispatchEvent(new CustomEvent("cj:activate"));
+        }
         if (b && !edge.b) goBack();
         edge.a = a;
         edge.b = b;

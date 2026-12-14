@@ -11,6 +11,7 @@ export default function PlayerOverlay({ player, onClose }) {
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [captured, setCaptured] = useState(null);
   const [hint, setHint] = useState(false);
   const [audioTracks, setAudioTracks] = useState([]);
@@ -22,6 +23,8 @@ export default function PlayerOverlay({ player, onClose }) {
   const [chatMsg, setChatMsg] = useState("");
   const partyRef = useRef(party);
   partyRef.current = party;
+  const menuRef = useRef(menuOpen);
+  menuRef.current = menuOpen;
 
   // capture media URL for the download button
   useEffect(() => {
@@ -97,17 +100,46 @@ export default function PlayerOverlay({ player, onClose }) {
     };
   }, [mode, url, progressKey]);
 
-  // keyboard controls
+  // gamepad A with nothing focused: play/pause (dispatched by useSpatialNav)
   useEffect(() => {
+    const handler = () => {
+      const v = videoRef.current;
+      if (!v || menuRef.current) return;
+      if (v.paused) v.play().catch(() => {});
+      else v.pause();
+    };
+    window.addEventListener("cj:activate", handler);
+    return () => window.removeEventListener("cj:activate", handler);
+  }, []);
+
+  // keyboard / TV-remote / gamepad controls for the video
+  useEffect(() => {
+    const togglePlay = (video) => {
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+      flash(video.paused ? "Paused" : "Playing");
+    };
     const handler = (e) => {
       const video = videoRef.current;
       if (!video) return;
+      // while the options menu (or any focusable control) has focus, its
+      // navigation keys win over seeking
+      const active = document.activeElement;
+      const onControl = !!active && active !== document.body && active.hasAttribute?.("data-nav");
+      const navKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "];
+      if (menuRef.current || (onControl && navKeys.includes(e.key))) return;
+      // center/OK on a remote, Enter, Space and the media keys all play/pause
+      const isCenter = e.key === "Enter" || e.key === " " || e.key === "Select" || e.keyCode === 23 || e.keyCode === 66;
+      if (isCenter || e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause") {
+        e.preventDefault();
+        togglePlay(video);
+        return;
+      }
       const step = e.shiftKey ? 30 : 10;
       if (e.key === "ArrowRight") { e.preventDefault(); video.currentTime = Math.min(video.duration || Infinity, video.currentTime + step); flash(`+${step}s`); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); video.currentTime = Math.max(0, video.currentTime - step); flash(`-${step}s`); }
       else if (e.key === "ArrowUp") { e.preventDefault(); video.volume = Math.min(1, Math.round((video.volume + 0.1) * 10) / 10); flash(`Volume ${Math.round(video.volume * 100)}%`); }
       else if (e.key === "ArrowDown") { e.preventDefault(); video.volume = Math.max(0, Math.round((video.volume - 0.1) * 10) / 10); flash(`Volume ${Math.round(video.volume * 100)}%`); }
-      else if (e.key === " ") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
       else if (e.key.toLowerCase() === "m") video.muted = !video.muted;
       else if (e.key.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : video.parentElement?.requestFullscreen?.();
     };
@@ -237,8 +269,8 @@ export default function PlayerOverlay({ player, onClose }) {
               ref={videoRef}
               controls
               playsInline
-              onPlay={() => onVideoState(true)}
-              onPause={() => onVideoState(false)}
+              onPlay={() => { setPlaying(true); onVideoState(true); }}
+              onPause={() => { setPlaying(false); onVideoState(false); }}
               onSeeked={() => onVideoState(!videoRef.current?.paused)}
             >
               {subs.map((t, i) => (
@@ -248,6 +280,22 @@ export default function PlayerOverlay({ player, onClose }) {
             {hint ? <div className="player-hint">{hint}</div> : null}
           </>
         )}
+
+        {mode === "video" ? (
+          <button
+            data-nav
+            className="player-play-btn"
+            title={playing ? "Pause" : "Play"}
+            onClick={() => {
+              const v = videoRef.current;
+              if (!v) return;
+              if (v.paused) v.play().catch(() => {});
+              else v.pause();
+            }}
+          >
+            {playing ? "\u275A\u275A" : "\u25B6"}
+          </button>
+        ) : null}
 
         <button
           data-nav

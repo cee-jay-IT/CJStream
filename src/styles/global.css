@@ -601,6 +601,24 @@ textarea:focus {
 .player-menu-btn:hover {
   background: rgba(0, 0, 0, 0.8);
 }
+/* play/pause for TV remotes: same look as the 3-dot button, top left */
+.player-play-btn {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 15px;
+  line-height: 1;
+  z-index: 55;
+}
+.player-play-btn:hover {
+  background: rgba(0, 0, 0, 0.8);
+}
 .player-menu {
   position: absolute;
   top: calc(64px + env(safe-area-inset-top, 0px));
