@@ -118,9 +118,14 @@ public class MainActivity extends BridgeActivity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             String scheme = request.getUrl().getScheme();
+            String host = request.getUrl().getHost();
             // block intent://, market:// and other app-launch redirects
             if (scheme != null && !scheme.equals("http") && !scheme.equals("https")) return true;
-            if (isBlocked(request.getUrl().getHost())) return true;
+            // never navigate the app away to another site or open a browser:
+            // only the app's own origin is allowed at the top level. Embeds
+            // keep working because they live in iframes, which this does not cover.
+            if (host == null || (!host.equals("localhost") && !host.equals("127.0.0.1"))) return true;
+            if (isBlocked(host)) return true;
             return super.shouldOverrideUrlLoading(view, request);
         }
     }

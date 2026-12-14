@@ -1,5 +1,5 @@
 // CJ Stream - Electron main process
-const { app, BrowserWindow, ipcMain, session, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("path");
 
 const storage = require("./ipc/storage");
@@ -129,11 +129,10 @@ const AD_HOSTS = [
 function hardenWebContents(contents) {
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
   contents.on("will-navigate", (e, url) => {
-    // keep the embed on its own origin; open everything else externally
+    // keep the embed on its own origin; never hand a redirect to a browser
     const allowed = contents.__cjAllowedOrigin;
     if (allowed && !url.startsWith(allowed)) {
       e.preventDefault();
-      shell.openExternal(url);
     }
   });
   contents.on("will-attach-webview", (e, webPreferences) => {
@@ -163,7 +162,8 @@ ipcMain.handle("player:toggle-maximize", () => {
   playerWindow.isMaximized() ? playerWindow.unmaximize() : playerWindow.maximize();
 });
 ipcMain.handle("player:set-always-on-top", (_, flag) => playerWindow?.setAlwaysOnTop(!!flag));
-ipcMain.handle("shell:open-external", (_, url) => shell.openExternal(url));
+// deliberately does NOT launch a browser: ad pages try to redirect users out
+ipcMain.handle("shell:open-external", () => ({ ok: false, blocked: true }));
 
 // -- App lifecycle ------------------------------------------------------------
 const gotTheLock = app.requestSingleInstanceLock();

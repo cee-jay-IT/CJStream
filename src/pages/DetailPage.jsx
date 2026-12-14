@@ -142,7 +142,6 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
           player = res.player;
         } else {
           toast?.(`Anime stream failed: ${res?.error || "unknown"}`);
-          if (!navigator.userAgent.includes("Electron")) window.cj.openExternal("https://allmanga.to");
         }
       }
       if (player) {

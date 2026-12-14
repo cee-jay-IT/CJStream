@@ -325,11 +325,7 @@ export default function PlayerOverlay({ player, onClose }) {
             <button data-nav className="btn small ghost" disabled={!canDownload} onClick={doDownload}>
               Download
             </button>
-            {mode === "embed" && !navigator.userAgent.includes("Electron") ? (
-              <button data-nav className="btn small ghost" onClick={() => window.cj.openExternal(url)} title="Some sources refuse to be embedded">
-                Open in browser
-              </button>
-            ) : null}
+
             <button data-nav className="btn small" onClick={onClose}>
               Close player
             </button>

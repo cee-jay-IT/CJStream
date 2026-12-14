@@ -1,7 +1,6 @@
 // Platform shim: makes the renderer run outside Electron (Android WebView / Capacitor / browser).
 // Each desktop-only feature is mapped to the closest web/Android alternative.
 import { Filesystem, Directory } from "@capacitor/filesystem";
-import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
 
 const TMDB_TOKEN =
@@ -50,13 +49,8 @@ if (!window.cj) {
   window.cj = {
     // shell
     minimize() {}, toggleMaximize() {}, close() {}, isMaximized: async () => false,
-    openExternal: async (u) => {
-      try {
-        await Browser.open({ url: u });
-      } catch {
-        window.open(u, "_blank");
-      }
-    },
+    // never hand a URL to a browser - ad pages use this to escape the app
+    openExternal: async () => ({ ok: false, blocked: true }),
 
     // settings + library (localStorage on mobile)
     getSettings: async () => getSettings(),
