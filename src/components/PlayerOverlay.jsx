@@ -5,10 +5,12 @@ import Hls from "hls.js";
 // mode "embed": web page in a <webview> (ad popups are denied in the main process)
 // mode "video": direct stream in a <video> with keyboard controls, subtitles,
 // audio-track selection, watch-party sync and progress save.
+// All secondary actions live in the 3-dot menu so the video keeps the whole screen.
 export default function PlayerOverlay({ player, onClose }) {
   const { mode = "embed", url, title, downloadUrl, progressKey, tmdbId, mediaType, season, episode } = player || {};
   const videoRef = useRef(null);
   const hlsRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [captured, setCaptured] = useState(null);
   const [hint, setHint] = useState(false);
   const [audioTracks, setAudioTracks] = useState([]);
@@ -27,6 +29,19 @@ export default function PlayerOverlay({ player, onClose }) {
     const off = window.cj.onMediaCaptured(({ url: mediaUrl }) => setCaptured(mediaUrl));
     return off;
   }, [mode]);
+
+  // while the menu or the subtitle panel is open, the back key closes it first
+  useEffect(() => {
+    if (!menuOpen && !subOptions) return;
+    window.__cjOverlayBack = () => {
+      setMenuOpen(false);
+      setSubOptions(null);
+      return true;
+    };
+    return () => {
+      delete window.__cjOverlayBack;
+    };
+  }, [menuOpen, subOptions]);
 
   const flash = (text) => {
     setHint(text);
@@ -136,7 +151,7 @@ export default function PlayerOverlay({ player, onClose }) {
   const startParty = async () => {
     const res = await window.cj.partyStart();
     if (res.ok) setParty((p) => ({ ...p, active: true, role: "host", port: res.port }));
-    flash(`Room on port ${res.port}`);
+    flash(res.ok ? `Room on port ${res.port}` : `Party failed: ${res.error}`);
   };
   const joinParty = async () => {
     const hp = prompt("Host address (ip:port):", "");
@@ -176,6 +191,7 @@ export default function PlayerOverlay({ player, onClose }) {
     const results = await window.cj.searchSubtitles({ id: tmdbId, season, episode, languages: settings.subtitleLang || "en" });
     if (!results.length) return flash("No subtitles found");
     setSubOptions(results);
+    setMenuOpen(false);
   };
   const loadSub = async (option) => {
     try {
@@ -186,6 +202,7 @@ export default function PlayerOverlay({ player, onClose }) {
       setSubs((s) => [...s, { label: `${option.language}${option.hi ? " (HI)" : ""}`, url: burl }]);
       setSubUrl(burl);
       setSubOptions(null);
+      setMenuOpen(false);
     } catch (e) {
       flash(`Subtitle failed: ${e.message || e}`);
     }
@@ -201,125 +218,144 @@ export default function PlayerOverlay({ player, onClose }) {
 
   return (
     <div className="player-wrap">
-      {mode === "embed" ? (
-        navigator.userAgent.includes("Electron") ? (
-          <webview src={url} partition="persist:player" style={{ flex: 1, minHeight: 0 }} />
-        ) : (
-          <iframe
-            src={url}
-            title={title || "player"}
-            style={{ flex: 1, minHeight: 0, border: 0, background: "#000" }}
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-            allowFullScreen
-          />
-        )
-      ) : (
-        <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex" }}>
-          <video
-            ref={videoRef}
-            controls
-            playsInline
-            style={{ flex: 1 }}
-            onPlay={() => onVideoState(true)}
-            onPause={() => onVideoState(false)}
-            onSeeked={() => onVideoState(!videoRef.current?.paused)}
-          >
-            {subs.map((t, i) => (
-              <track key={t.url} kind="subtitles" src={t.url} label={t.label} default={t.url === subUrl || (i === 0 && !subUrl)} />
-            ))}
-          </video>
-          {hint ? <div className="player-hint">{hint}</div> : null}
-        </div>
-      )}
-
-      <div className="player-bar" style={{ background: "var(--bg)", color: "var(--text)", borderColor: "var(--border)", flexWrap: "wrap" }}>
-        <div style={{ flex: 1, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 160 }}>
-          {title || "Now playing"}
-        </div>
-
-        {mode === "video" && audioTracks.length > 1 ? (
-          <select
-            data-nav
-            value={audioIndex}
-            onChange={(e) => {
-              const i = Number(e.target.value);
-              setAudioIndex(i);
-              if (hlsRef.current) hlsRef.current.audioTrack = i;
-            }}
-            title="Audio track"
-          >
-            {audioTracks.map((t, i) => (
-              <option key={i} value={i}>{t.name || t.lang || `Audio ${i + 1}`}</option>
-            ))}
-          </select>
-        ) : null}
-
-        {mode === "video" ? (
-          <button data-nav className="btn small ghost" onClick={searchSubs} title="Search subtitles">
-            Subs
-          </button>
-        ) : null}
-
-        {party.active ? (
-          <>
-            <span className="tiny" style={{ whiteSpace: "nowrap" }}>
-              {party.role === "host" ? `Party - port ${party.port}` : "In party"} - {party.people}
-            </span>
-            <input
-              data-nav
-              placeholder="Chat..."
-              value={chatMsg}
-              onChange={(e) => setChatMsg(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && sendChat()}
-              style={{ width: 140, padding: "5px 8px" }}
+      <div className="player-stage">
+        {mode === "embed" ? (
+          navigator.userAgent.includes("Electron") ? (
+            <webview src={url} partition="persist:player" style={{ flex: 1, minHeight: 0 }} />
+          ) : (
+            <iframe
+              src={url}
+              title={title || "player"}
+              style={{ flex: 1, minHeight: 0, border: 0, background: "#000" }}
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
             />
-            <button data-nav className="btn small ghost" onClick={leaveParty}>
-              Leave
-            </button>
-          </>
+          )
         ) : (
           <>
-            <button data-nav className="btn small ghost" onClick={startParty} title="Host a watch party">
-              Party
-            </button>
-            <button data-nav className="btn small ghost" onClick={joinParty} title="Join a watch party">
-              Join
-            </button>
+            <video
+              ref={videoRef}
+              controls
+              playsInline
+              onPlay={() => onVideoState(true)}
+              onPause={() => onVideoState(false)}
+              onSeeked={() => onVideoState(!videoRef.current?.paused)}
+            >
+              {subs.map((t, i) => (
+                <track key={t.url} kind="subtitles" src={t.url} label={t.label} default={t.url === subUrl || (i === 0 && !subUrl)} />
+              ))}
+            </video>
+            {hint ? <div className="player-hint">{hint}</div> : null}
           </>
         )}
 
-        <button data-nav className="btn small ghost" disabled={!canDownload} onClick={doDownload}>
-          Download
+        <button
+          data-nav
+          className="player-menu-btn"
+          title="Options"
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          {"\u22EE"}
         </button>
-        {mode === "embed" && !navigator.userAgent.includes("Electron") ? (
-          <button data-nav className="btn small ghost" onClick={() => window.cj.openExternal(url)} title="Some sources refuse to be embedded">
-            Open in browser
-          </button>
-        ) : null}
-        <button data-nav className="btn small" onClick={onClose}>
-          Close
-        </button>
-      </div>
 
-      {subOptions ? (
-        <div className="player-subpanel">
-          <div className="tiny" style={{ marginBottom: 8 }}>Subtitles - pick one</div>
-          {subOptions.map((s, i) => (
-            <button key={i} data-nav className="ep-btn" style={{ textAlign: "left", marginBottom: 4 }} onClick={() => loadSub(s)}>
-              {s.language} {s.hi ? "(HI)" : ""} - {s.display || ""}
+        {menuOpen ? (
+          <div className="player-menu">
+            <div className="player-menu-title">{title || "Now playing"}</div>
+
+            {mode === "video" && audioTracks.length > 1 ? (
+              <select
+                data-nav
+                value={audioIndex}
+                onChange={(e) => {
+                  const i = Number(e.target.value);
+                  setAudioIndex(i);
+                  if (hlsRef.current) hlsRef.current.audioTrack = i;
+                }}
+                title="Audio track"
+              >
+                {audioTracks.map((t, i) => (
+                  <option key={i} value={i}>{t.name || t.lang || `Audio ${i + 1}`}</option>
+                ))}
+              </select>
+            ) : null}
+
+            {mode === "video" ? (
+              <button data-nav className="btn small ghost" onClick={searchSubs}>
+                Subtitles
+              </button>
+            ) : null}
+
+            {party.active ? (
+              <>
+                <div className="tiny">
+                  {party.role === "host" ? `Party - port ${party.port}` : "In party"} - {party.people} watching
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input
+                    data-nav
+                    placeholder="Chat..."
+                    value={chatMsg}
+                    onChange={(e) => setChatMsg(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                    style={{ flex: 1, padding: "5px 8px" }}
+                  />
+                  <button data-nav className="btn small ghost" onClick={sendChat}>
+                    Send
+                  </button>
+                </div>
+                <button data-nav className="btn small ghost" onClick={leaveParty}>
+                  Leave party
+                </button>
+              </>
+            ) : (
+              <div style={{ display: "flex", gap: 6 }}>
+                <button data-nav className="btn small ghost" style={{ flex: 1 }} onClick={startParty} title="Host a watch party">
+                  Party
+                </button>
+                <button data-nav className="btn small ghost" style={{ flex: 1 }} onClick={joinParty} title="Join a watch party">
+                  Join
+                </button>
+              </div>
+            )}
+
+            <button data-nav className="btn small ghost" disabled={!canDownload} onClick={doDownload}>
+              Download
             </button>
-          ))}
-          <button data-nav className="btn small ghost" onClick={() => setSubOptions(null)}>Cancel</button>
-        </div>
-      ) : null}
+            {mode === "embed" && !navigator.userAgent.includes("Electron") ? (
+              <button data-nav className="btn small ghost" onClick={() => window.cj.openExternal(url)} title="Some sources refuse to be embedded">
+                Open in browser
+              </button>
+            ) : null}
+            <button data-nav className="btn small" onClick={onClose}>
+              Close player
+            </button>
+          </div>
+        ) : null}
 
-      {party.active && party.chat.length > 0 ? (
-        <div className="player-chat">
-          {party.chat.slice(-6).map((line, i) => (
-            <div key={i}>{line}</div>
-          ))}
-        </div>
-      ) : null}
+        {subOptions ? (
+          <div className="player-subpanel">
+            <div className="subpanel-head">
+              <button data-nav className="subpanel-x" title="Close" onClick={() => setSubOptions(null)}>
+                {"\u00D7"}
+              </button>
+              <div className="tiny">Subtitles - pick one</div>
+            </div>
+            {subOptions.map((s, i) => (
+              <button key={i} data-nav className="ep-btn" style={{ textAlign: "left", marginBottom: 4 }} onClick={() => loadSub(s)}>
+                {s.language} {s.hi ? "(HI)" : ""} - {s.display || ""}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {party.active && party.chat.length > 0 ? (
+          <div className="player-chat">
+            {party.chat.slice(-6).map((line, i) => (
+              <div key={i}>{line}</div>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -11,15 +11,17 @@ const ITEMS = [
 export default function Sidebar({ active, onNavigate, collapsed, onToggle }) {
   return (
     <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
-      <button
-        data-nav
-        className="rail-toggle"
-        onClick={onToggle}
-        title={collapsed ? "Expand menu" : "Collapse menu"}
-      >
-        <span className="ico">{collapsed ? "\u00BB" : "\u00AB"}</span>
-        {collapsed ? null : <span className="lbl">Collapse</span>}
-      </button>
+      <div className="sidebar-head">
+        {collapsed ? null : <Logo size={15} withStream />}
+        <button
+          data-nav
+          className="rail-toggle"
+          onClick={onToggle}
+          title={collapsed ? "Expand menu" : "Collapse menu"}
+        >
+          <span className="ico">{collapsed ? "\u00BB" : "\u00AB"}</span>
+        </button>
+      </div>
       <nav>
         {ITEMS.map((item) => (
           <button

@@ -26,8 +26,8 @@ export default function App() {
     window.cj.getSettings().then((s) => {
       setSettings(s);
       document.documentElement.dataset.theme = s.theme || "dark";
-      // thin icon rail by default on phone-width screens, full menu on desktop/TV
-      setSidebarCollapsed(s.sidebarCollapsed ?? window.innerWidth < 700);
+      // the sidebar starts collapsed; the toggle remembers the user's choice
+      setSidebarCollapsed(s.sidebarCollapsed ?? true);
     });
   }, []);
 
@@ -53,6 +53,8 @@ export default function App() {
   }, []);
 
   const back = useCallback(() => {
+    // overlays (player menu, subtitle panel...) get the first chance to consume it
+    if (window.__cjOverlayBack && window.__cjOverlayBack()) return;
     if (video) {
       setVideo(null);
       return;
@@ -117,7 +119,8 @@ export default function App() {
 
   return (
     <div className="app">
-      {isDesktop() ? <Titlebar /> : null}
+      {/* while watching, the player takes the whole screen - no logo bar above it */}
+      {isDesktop() && !video ? <Titlebar /> : null}
       <div className="shell">
         <Sidebar
           active={route.name}

@@ -23,6 +23,8 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
   const [characters, setCharacters] = useState([]);
   const [extSources, setExtSources] = useState([]);
   const [animeSource, setAnimeSource] = useState("allmanga");
+  // chosen watch source: { type: "embed", id } | { type: "ext", index, source }
+  const [picked, setPicked] = useState(null);
 
   const isAnime = kind === "anime";
 
@@ -62,6 +64,7 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
   useEffect(() => {
     if (!data) return;
     setExtSources([]);
+    setPicked(null);
     const args = { kind, id: String(id), title, season, episode: 1 };
     const ext = window.cj.extensionSources(args).catch(() => []);
     // Nuvio plugins resolve by TMDB id; anime pages are keyed by AniList id, so match first.
@@ -165,6 +168,12 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
     recordHistory({ key: `${kind}-${id}-ext`, kind, id, title: `${title} (${s.label})`, poster, ts: Date.now() });
   };
 
+  const playPicked = () => {
+    if (!picked) return;
+    if (picked.type === "embed") startEmbed(picked.id);
+    else openExtSource(picked.source);
+  };
+
   const searchPerson = (name) => navigate("search", { q: name });
 
   if (!data) return <div className="spinner" />;
@@ -241,16 +250,25 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
           </div>
         ) : (
           <div className="source-chips">
-            {EMBED_SOURCES.map((s) => (
-              <button key={s.id} data-nav className={`btn ${s.id === "vidsrc" ? "" : "ghost"}`} onClick={() => startEmbed(s.id)}>
-                {s.label}
-              </button>
-            ))}
-            {extSources.filter((s) => !s.error).map((s, i) => (
-              <button key={i} data-nav className="btn ghost" onClick={() => openExtSource(s)}>
-                {s.label} <span className="tiny">{s.plugin}</span>
-              </button>
-            ))}
+            {EMBED_SOURCES.map((s) => {
+              const on = picked?.type === "embed" && picked.id === s.id;
+              return (
+                <button key={s.id} data-nav className={`btn${on ? "" : " ghost"}`} onClick={() => setPicked({ type: "embed", id: s.id })}>
+                  {s.label}
+                </button>
+              );
+            })}
+            {extSources.filter((s) => !s.error).map((s, i) => {
+              const on = picked?.type === "ext" && picked.index === i;
+              return (
+                <button key={i} data-nav className={`btn${on ? "" : " ghost"}`} onClick={() => setPicked({ type: "ext", index: i, source: s })}>
+                  {s.label} <span className="tiny">{s.plugin}</span>
+                </button>
+              );
+            })}
+            <button data-nav className="btn" disabled={!picked} onClick={playPicked}>
+              {"\u25B6"} Play
+            </button>
           </div>
         )}
       </section>

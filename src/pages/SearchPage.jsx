@@ -17,18 +17,40 @@ export default function SearchPage({ navigate, params }) {
   const [animeResults, setAnimeResults] = useState([]);
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [history, setHistory] = useState([]);
   // Anime search/playback is desktop-only for now.
   const showAnime = isDesktop();
   const TABS = showAnime ? ALL_TABS : ALL_TABS.filter((t) => t.id !== "anime");
+
+  useEffect(() => {
+    window.cj
+      .getLibrary()
+      .then((lib) => setHistory(lib.searchHistory || []))
+      .catch(() => setHistory([]));
+  }, []);
 
   useEffect(() => {
     if (params?.q) run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.q]);
 
-  const run = async (e) => {
+  // search history lives in the library file, so it works the same on PC and Android
+  const remember = async (query) => {
+    const lib = await window.cj.getLibrary();
+    const next = [query, ...(lib.searchHistory || []).filter((h) => h.toLowerCase() !== query.toLowerCase())].slice(0, 20);
+    await window.cj.setLibrary({ ...lib, searchHistory: next });
+    setHistory(next);
+  };
+  const forget = async (query) => {
+    const lib = await window.cj.getLibrary();
+    const next = (lib.searchHistory || []).filter((h) => h !== query);
+    await window.cj.setLibrary({ ...lib, searchHistory: next });
+    setHistory(next);
+  };
+
+  const run = async (e, forced) => {
     e?.preventDefault?.();
-    const query = q.trim();
+    const query = (forced ?? q).trim();
     if (!query) return;
     setBusy(true);
     setSearched(true);
@@ -36,6 +58,7 @@ export default function SearchPage({ navigate, params }) {
       const [t, a] = await Promise.allSettled([searchMulti(query), showAnime ? animeSearch(query) : Promise.resolve([])]);
       setTmdbResults(t.status === "fulfilled" ? (t.value.results || []).filter((r) => r.media_type !== "person") : []);
       setAnimeResults(a.status === "fulfilled" ? a.value : []);
+      remember(query);
     } finally {
       setBusy(false);
     }
@@ -73,6 +96,29 @@ export default function SearchPage({ navigate, params }) {
           {busy ? "..." : "Search"}
         </button>
       </form>
+      {history.length ? (
+        <div className="search-history">
+          <span className="tiny">Recent</span>
+          {history.map((h) => (
+            <span key={h} className="history-chip">
+              <button
+                data-nav
+                className="history-q"
+                title={`Search "${h}"`}
+                onClick={() => {
+                  setQ(h);
+                  run(null, h);
+                }}
+              >
+                {h}
+              </button>
+              <button data-nav className="history-x" title={`Remove "${h}"`} onClick={() => forget(h)}>
+                {"\u00D7"}
+              </button>
+            </span>
+          ))}
+        </div>
+      ) : null}
       <div className="tabs">
         {TABS.map((t) => (
           <button key={t.id} data-nav className={`tab${tab === t.id ? " active" : ""}`} onClick={() => setTab(t.id)}>

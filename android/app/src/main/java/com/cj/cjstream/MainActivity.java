@@ -1,5 +1,7 @@
 package com.cj.cjstream;
 
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.WebResourceRequest;
@@ -30,6 +32,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // black behind the WebView, so inset areas never show a gray band
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
         // Keep the screen awake - this is a video app, often used on a TV.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideSystemBars();
