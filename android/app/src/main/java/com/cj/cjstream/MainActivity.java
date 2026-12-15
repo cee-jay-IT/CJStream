@@ -32,6 +32,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // must be registered before the Capacitor bridge is created
         registerPlugin(SystemDownloadPlugin.class);
+        registerPlugin(NativePlayerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // black behind the WebView, so inset areas never show a gray band

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
+import { nativePlayerAvailable, openNativePlayer } from "../lib/nativePlayer.js";
 
 // Inline player overlay.
 // mode "embed": web page in a <webview> (ad popups are denied in the main process)
@@ -30,6 +31,14 @@ export default function PlayerOverlay({ player, hud, onClose }) {
   const [chatMsg, setChatMsg] = useState("");
   const partyRef = useRef(party);
   partyRef.current = party;
+  // On a TV-like device the native ExoPlayer takes over: its controls are real
+  // Android views, so the remote always works. Watch-party sync needs the web
+  // player, so parties stay there.
+  const useNative = mode === "video" && !touch && !party.active && nativePlayerAvailable();
+  useEffect(() => {
+    if (useNative && url) openNativePlayer({ url, title });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useNative, url]);
   const menuRef = useRef(menuOpen);
   menuRef.current = menuOpen;
 
@@ -80,7 +89,7 @@ export default function PlayerOverlay({ player, hud, onClose }) {
 
   // video setup, progress restore, hls tracks
   useEffect(() => {
-    if (mode !== "video") return;
+    if (mode !== "video" || useNative) return;
     const video = videoRef.current;
     if (!video || !url) return;
 
@@ -125,7 +134,7 @@ export default function PlayerOverlay({ player, hud, onClose }) {
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
-  }, [mode, url, progressKey]);
+  }, [mode, url, progressKey, useNative]);
 
   // gamepad A with nothing focused: play/pause (dispatched by useSpatialNav)
   useEffect(() => {
@@ -290,6 +299,11 @@ export default function PlayerOverlay({ player, hud, onClose }) {
               allowFullScreen
             />
           )
+        ) : useNative ? (
+          <div className="native-player-note">
+            <div className="h2">Playing in the native TV player</div>
+            <div className="tiny">The ExoPlayer window has the remote-friendly controls. Press Back to return.</div>
+          </div>
         ) : (
           <>
             <video
