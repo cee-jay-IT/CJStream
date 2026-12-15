@@ -19,6 +19,8 @@ export const movieDetail = (id) => tmdb(`/movie/${id}?append_to_response=credits
 export const tvDetail = (id) => tmdb(`/tv/${id}?append_to_response=credits,videos,similar,external_ids`);
 export const seasonDetail = (id, season) => tmdb(`/tv/${id}/season/${season}`);
 export const searchMulti = (q) => tmdb(`/search/multi?query=${encodeURIComponent(q)}`);
+export const searchPerson = (q) => tmdb(`/search/person?query=${encodeURIComponent(q)}`);
+export const personDetail = (id) => tmdb(`/person/${id}?append_to_response=combined_credits,external_ids`);
 
 // ---- AniList (anime) --------------------------------------------------------
 const ANIME_FIELDS = `

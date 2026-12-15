@@ -10,6 +10,7 @@ import DetailPage from "./pages/DetailPage.jsx";
 import DownloadsPage from "./pages/DownloadsPage.jsx";
 import LibraryPage from "./pages/LibraryPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
+import PersonPage from "./pages/PersonPage.jsx";
 import PlayerOverlay from "./components/PlayerOverlay.jsx";
 
 const HOME = { name: "home", params: {} };
@@ -131,6 +132,7 @@ export default function App() {
           {route.name === "downloads" && <DownloadsPage {...props} />}
           {route.name === "library" && <LibraryPage {...props} />}
           {route.name === "settings" && <SettingsPage {...props} />}
+          {route.name === "person" && <PersonPage {...props} params={route.params} />}
         </main>
       </div>
       {video && <PlayerOverlay player={video} hud={settings.playerHud} onClose={() => setVideo(null)} />}

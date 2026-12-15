@@ -601,6 +601,21 @@ textarea:focus {
 .player-menu-btn:hover {
   background: rgba(0, 0, 0, 0.8);
 }
+/* person / actor page */
+.person-hero {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.person-hero img {
+  width: clamp(72px, 8vw, 112px);
+  height: clamp(72px, 8vw, 112px);
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+}
+
 /* shown while the native ExoPlayer activity is in front */
 .native-player-note {
   flex: 1;

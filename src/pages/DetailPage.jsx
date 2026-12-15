@@ -173,7 +173,12 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
     else openExtSource(picked.source);
   };
 
-  const searchPerson = (name) => navigate("search", { q: name });
+  // TMDB cast members have an id: open their filmography page. Anime
+  // characters don't, so fall back to a name search there.
+  const openPerson = (c) => {
+    if (c.id) navigate("person", { id: c.id, name: c.name });
+    else navigate("search", { q: c.va || c.name });
+  };
 
   if (!data) return <div className="spinner" />;
 
@@ -185,7 +190,7 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
 
   const overview = isAnime ? stripHtml(data.description) : data.overview;
   const upcoming = isAnime ? data.status === "NOT_YET_RELEASED" : isFuture(data.release_date || data.first_air_date) || ["Upcoming", "Planned"].includes(data.status);
-  const cast = isAnime ? characters : (data.credits?.cast || []).slice(0, 12).map((c) => ({ name: c.name, role: c.character, img: imgUrl(c.profile_path, "w185") }));
+  const cast = isAnime ? characters : (data.credits?.cast || []).slice(0, 12).map((c) => ({ id: c.id, name: c.name, role: c.character, img: imgUrl(c.profile_path, "w185") }));
   const directors = isAnime ? [] : (data.credits?.crew || []).filter((c) => c.job === "Director").map((c) => c.name);
   const episodeCount = isAnime ? data.episodes || (data.nextAiringEpisode ? data.nextAiringEpisode.episode - 1 : 12) : 0;
   const animeEps = isAnime ? data.streamingEpisodes || [] : [];
@@ -326,7 +331,7 @@ export default function DetailPage({ params, navigate, toast, openVideo }) {
           <h2 className="h2">{isAnime ? "Characters & voice actors" : "Cast"}</h2>
           <div className="cast-row">
             {cast.map((c, i) => (
-              <button key={i} data-nav className="cast-card" onClick={() => searchPerson(c.va || c.name)}>
+              <button key={i} data-nav className="cast-card" onClick={() => openPerson(c)}>
                 {c.img ? <img src={c.img} alt="" /> : <div className="cast-thumb" />}
                 <div className="cast-name">{c.name}</div>
                 <div className="cast-role">{isAnime && c.va ? `VA: ${c.va}` : c.role}</div>
