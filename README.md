@@ -63,3 +63,11 @@ Stored in `%APPDATA%/cjstream/settings.json`:
 - downloadDir
 - downloaderFolder (folder containing `vid-dl.exe` + `_internal`)
 - subtitleLang
+
+## Sources & inspiration
+
+The projects, libraries and data sources CJ Stream draws from - and how each one is used - are documented at:
+
+- Website: https://cee-jay-it.github.io/cjstream-inspiration/
+- Repo: https://github.com/cee-jay-IT/cjstream-inspiration
+
