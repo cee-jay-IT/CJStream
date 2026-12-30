@@ -1,0 +1,100 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "cloudstream-runtime/**"
+      - "buildSrc/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "infrastructure/diagnostics-gateway/**"
+      - ".github/workflows/codeql.yml"
+  pull_request:
+    branches: [main, sd/2.0.0]
+    paths:
+      - "app/**"
+      - "cloudstream-runtime/**"
+      - "buildSrc/**"
+      - "gradle/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "infrastructure/diagnostics-gateway/**"
+      - ".github/workflows/codeql.yml"
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  packages: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: java-kotlin
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+          - language: c-cpp
+            build-mode: manual
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        if: matrix.build-mode == 'manual'
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Set up Gradle
+        if: matrix.language == 'java-kotlin'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/sd/2.0.0') }}
+
+      - name: Build analyzed variants
+        if: matrix.language == 'java-kotlin'
+        # CodeQL must observe compilation even when Gradle restores a previous build.
+        run: ./gradlew :app:assembleMobileDebug :app:assembleTvDebug --rerun-tasks --no-build-cache -Pkotlin.incremental=false --max-workers=2 --no-configuration-cache --console=plain
+
+      - name: Build analyzed native runtime
+        if: matrix.language == 'c-cpp'
+        run: |
+          cmake -S app/src/main/cpp/quickjs -B build/quickjs-codeql -G Ninja -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME"
+          cmake --build build/quickjs-codeql --parallel 2
+
+      - name: Stop Gradle daemon
+        if: matrix.language == 'java-kotlin'
+        run: ./gradlew --stop
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          category: /language:${{ matrix.language }}
+          ram: 8192
+          threads: 2
