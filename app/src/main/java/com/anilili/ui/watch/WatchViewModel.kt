@@ -1706,7 +1706,7 @@ class WatchViewModel : ViewModel() {
     fun startCjStreamAnimeCycling(number: Double) {
         cjCycler?.stop()
         val options = availableSourceOptions(mergedEpisodes, number, SettingsStore.serverPriority.value)
-        val candidates = CjStreamAutoCycler(this).buildCandidates(options)
+        val candidates = CjStreamAutoCycler.buildCandidates(options)
         if (candidates.isEmpty()) {
             _cjCycleStatus.value = "No anime servers available for this episode"
             return

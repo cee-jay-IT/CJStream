@@ -30,6 +30,17 @@ internal class CjStreamAutoCycler(
         const val SERVER_TIMEOUT_MS = 30_000L
         private const val CONFIRM_PLAY_MS = 1_500L
         private const val POLL_MS = 250L
+
+        fun buildCandidates(
+            options: List<WatchSourceOption>,
+            hideAdult: Boolean = false,
+        ): List<Candidate> = options
+            .filter { ProviderCatalog.sourceOf(it.provider) == ProviderCatalog.Source.MIRURO ||
+                ProviderCatalog.sourceOf(it.provider) == ProviderCatalog.Source.ANIVEXA }
+            .filterNot { hideAdult && ProviderCatalog.isAdultOnly(it.provider) }
+            .distinctBy { it.provider }
+            .sortedBy { ProviderCatalog.cjStreamAnimeRank(it.provider) }
+            .map { Candidate(it.provider, it.variant.route, ProviderCatalog.label(it.provider)) }
     }
 
     private var job: Job? = null
@@ -85,15 +96,4 @@ internal class CjStreamAutoCycler(
 
     @Volatile
     var isActive = true
-
-    fun buildCandidates(
-        options: List<WatchSourceOption>,
-        hideAdult: Boolean = false,
-    ): List<Candidate> = options
-        .filter { ProviderCatalog.sourceOf(it.provider) == ProviderCatalog.Source.MIRURO ||
-            ProviderCatalog.sourceOf(it.provider) == ProviderCatalog.Source.ANIVEXA }
-        .filterNot { hideAdult && ProviderCatalog.isAdultOnly(it.provider) }
-        .distinctBy { it.provider }
-        .sortedBy { ProviderCatalog.cjStreamAnimeRank(it.provider) }
-        .map { Candidate(it.provider, it.variant.route, ProviderCatalog.label(it.provider)) }
 }

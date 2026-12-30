@@ -17,6 +17,8 @@ local.properties
 *.aab
 *.jks
 *.keystore
+# CJ Stream's throwaway TV debug signing key (in-place updates on the user's TV)
+!tv-debug.jks
 keystore.properties
 nostr-update-key.properties
 scripts/.venv/

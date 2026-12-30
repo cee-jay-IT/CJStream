@@ -111,7 +111,9 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.cj.cjstream"
+    // Keep the Kotlin/source namespace so generated R and BuildConfig stay in com.anilili;
+    // the installed package identity is applicationId below (com.cj.cjstream).
+    namespace = "com.anilili"
     compileSdk = 36
     buildToolsVersion = "35.0.1"
     ndkVersion = "27.2.12479018"
