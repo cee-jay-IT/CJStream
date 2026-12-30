@@ -466,7 +466,7 @@ private fun HomeTopChrome(
                     onClick = onMoviesClick,
                     modifier = Modifier.focusFill(moviesFocus, CircleShape),
                 ) {
-                    Icon(Icons.Default.Movie, contentDescription = "Movies")
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Movies")
                 }
                 val controlFocus2 = rememberFocusFill()
                 IconButton(
