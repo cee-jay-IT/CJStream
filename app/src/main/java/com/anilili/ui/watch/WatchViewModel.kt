@@ -1698,6 +1698,33 @@ class WatchViewModel : ViewModel() {
     /** The merged episode catalog, for callers that resolve episodes outside the current one. */
     fun episodeCatalog(): EpisodesResult = mergedEpisodes
 
+    private val _cjCycleStatus = MutableStateFlow<String?>(null)
+    val cjCycleStatus = _cjCycleStatus.asStateFlow()
+    private var cjCycler: CjStreamAutoCycler? = null
+
+    /** CJ Stream: anime-only sequential 30 s server cycling, locked on first response. */
+    fun startCjStreamAnimeCycling(number: Double) {
+        cjCycler?.stop()
+        val options = availableSourceOptions(mergedEpisodes, number, SettingsStore.serverPriority.value)
+        val candidates = CjStreamAutoCycler(this).buildCandidates(options)
+        if (candidates.isEmpty()) {
+            _cjCycleStatus.value = "No anime servers available for this episode"
+            return
+        }
+        cjCycler = CjStreamAutoCycler(
+            scope = viewModelScope,
+            candidates = candidates,
+            onSelect = { changeSource(it.provider, it.variantRoute) },
+            onStatus = { _cjCycleStatus.value = it },
+        ).also { it.start() }
+    }
+
+    fun stopCjStreamAnimeCycling() {
+        cjCycler?.stop()
+        cjCycler = null
+        _cjCycleStatus.value = null
+    }
+
     fun changeSource(providerName: String, variantRoute: String) {
         DiagnosticsLog.event("Watch changeSource requested provider=$providerName variant=$variantRoute")
         switchSource(providerName, variantRoute, rememberProvider = false)

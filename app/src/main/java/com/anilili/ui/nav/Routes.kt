@@ -17,9 +17,10 @@ object Routes {
     const val SOURCES = "sources"
     const val SOURCE_VIDEO = "source-video"
     const val SETTINGS = "settings"
+    const val CJ_MOVIES = "cj-movies"
 
     /** Top-level destinations that show the bottom navigation bar. */
-    val tabRoutes = setOf(HOME, SEARCH, SCHEDULE, MORE, DOWNLOADS, SOURCES, SETTINGS)
+    val tabRoutes = setOf(HOME, SEARCH, SCHEDULE, MORE, DOWNLOADS, SOURCES, SETTINGS, CJ_MOVIES)
 
     const val NOTIFICATIONS = "notifications"
     const val DOWNLOAD = "download/{downloadId}"

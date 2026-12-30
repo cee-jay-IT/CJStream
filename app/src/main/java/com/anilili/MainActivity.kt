@@ -2047,6 +2047,9 @@ private fun AppNavHost(
         popEnterTransition = { tabSwipe?.enter(DefaultNavEnter) ?: DefaultNavEnter },
         popExitTransition = { tabSwipe?.exit(DefaultNavExit) ?: DefaultNavExit },
     ) {
+            composable(Routes.CJ_MOVIES) {
+                com.anilili.ui.cjmovies.CjMoviesScreen(onBack = { nav.navigateTab(Routes.HOME) })
+            }
             composable(Routes.HOME) {
                 LaunchedEffect(Unit) { DiagnosticsLog.event("Route HOME content entered") }
                 ContentModeDestination(contentProfile) { contentSelection ->
@@ -2067,6 +2070,7 @@ private fun AppNavHost(
                         onOpenDetails = { e -> nav.navigate(Routes.detail(e.anilistId)) },
                         onSearchClick = { nav.navigateTab(Routes.SEARCH) },
                         onScheduleClick = { nav.navigateTab(Routes.SCHEDULE) },
+                        onMoviesClick = { nav.navigateTab(Routes.CJ_MOVIES) },
                         onGenreClick = { genre ->
                             if (genre == null) nav.navigateTab(Routes.SEARCH)
                             else nav.navigate(Routes.genreSearch(genre)) { launchSingleTop = true }

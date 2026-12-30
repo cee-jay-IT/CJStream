@@ -621,6 +621,12 @@ object ProviderCatalog {
     fun sortKey(provider: String): Int =
         order.indexOf(provider).let { if (it >= 0) it else Int.MAX_VALUE }
 
+    /** CJ Stream anime cycling order: Anilife's Miruro servers first, then Anivexa servers. */
+    fun cjStreamAnimeOrder(): List<String> = (miruroOrder + anivexaProviders).distinct()
+
+    fun cjStreamAnimeRank(provider: String): Int =
+        cjStreamAnimeOrder().indexOf(provider).let { if (it >= 0) it else Int.MAX_VALUE }
+
     /** Every server a user can pin in Settings, in the same order the player's picker shows. */
     fun selectableProviders(hideAdult: Boolean): List<String> =
         if (hideAdult) order.filterNot(::isAdultOnly) else order

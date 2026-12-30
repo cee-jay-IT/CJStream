@@ -278,6 +278,17 @@ fun WatchScreen(
         )
     }
     val state by vm.state.collectAsState()
+    // CJ Stream: anime-only sequential 30s server cycling, locked on first response.
+    val cjCycleStatus by vm.cjCycleStatus.collectAsState()
+    var cjCyclingStartedFor by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state is UiState.Success, animeId, episode) {
+        val key = "$animeId:$episode"
+        if (state is UiState.Success && cjCyclingStartedFor != key) {
+            cjCyclingStartedFor = key
+            vm.startCjStreamAnimeCycling(episode.toDouble())
+        }
+    }
+    DisposableEffect(Unit) { onDispose { vm.stopCjStreamAnimeCycling() } }
     val watchlist by LibraryStore.watchlist.collectAsState()
     val openEpisodesInExternalPlayer by SettingsStore.openEpisodesInExternalPlayer.collectAsState()
     val context = LocalContext.current
@@ -638,6 +649,18 @@ fun WatchScreen(
                     )
                 }
             }
+        }
+        cjCycleStatus?.let { status ->
+            Text(
+                status,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 20.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(50))
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            )
         }
     }
 }

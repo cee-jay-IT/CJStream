@@ -100,6 +100,7 @@ val discordApplicationId = infrastructureValue("DISCORD_APPLICATION_ID", "discor
 val discordInviteUrl = infrastructureValue("DISCORD_INVITE_URL", "discordInviteUrl")
 val diagnosticsUploadUrl = infrastructureValue("DIAGNOSTICS_UPLOAD_URL", "diagnosticsUploadUrl")
 val openSubtitlesApiKey = infrastructureValue("OPEN_SUBTITLES_API_KEY", "openSubtitlesApiKey")
+val tmdbReadToken = infrastructureValue("TMDB_READ_TOKEN", "tmdbReadToken")
 val kartoonsAccountTokens = infrastructureValue("KARTOONS_ACCOUNT_TOKENS", "kartoonsAccountTokens")
 val kartoonsTokensMirrorUrl = infrastructureValue("KARTOONS_TOKENS_MIRROR_URL", "kartoonsTokensMirrorUrl")
 val riftFirebaseApiKey = infrastructureValue("RIFT_FIREBASE_API_KEY", "riftFirebaseApiKey")
@@ -142,6 +143,7 @@ android {
         // Register a free API consumer at opensubtitles.com and provide its key through the
         // private Gradle user properties or OPEN_SUBTITLES_API_KEY. Never put it in this repo.
         buildConfigField("String", "OPEN_SUBTITLES_API_KEY", buildConfigString(openSubtitlesApiKey))
+        buildConfigField("String", "TMDB_READ_TOKEN", buildConfigString(tmdbReadToken))
         manifestPlaceholders["discordRedirectScheme"] = discordApplicationId
             .takeIf(String::isNotBlank)
             ?.let { "discord-$it" }

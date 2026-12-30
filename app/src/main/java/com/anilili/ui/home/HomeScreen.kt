@@ -188,6 +188,7 @@ fun HomeScreen(
     onOpenDetails: (HistoryEntry) -> Unit,
     onSearchClick: () -> Unit,
     onScheduleClick: () -> Unit,
+    onMoviesClick: () -> Unit = {},
     onGenreClick: (String?) -> Unit,
     onNotificationsClick: () -> Unit,
     onDownloadsClick: () -> Unit,
@@ -321,6 +322,7 @@ fun HomeScreen(
                     onDownloadsClick = onDownloadsClick,
                     onSearchClick = onSearchClick,
                     onScheduleClick = onScheduleClick,
+                    onMoviesClick = onMoviesClick,
                     onGenreClick = onGenreClick,
                     backdrop = homeBackdrop,
                 )
@@ -412,6 +414,7 @@ private fun HomeTopChrome(
     onDownloadsClick: () -> Unit,
     onSearchClick: () -> Unit,
     onScheduleClick: () -> Unit,
+    onMoviesClick: () -> Unit = {},
     onGenreClick: (String?) -> Unit,
     backdrop: HazeState? = null,
 ) {
@@ -456,6 +459,14 @@ private fun HomeTopChrome(
                     colors = searchFocus.iconButtonColors(IconButtonDefaults.iconButtonColors()),
                     modifier = Modifier.focusFill(searchFocus, CircleShape)) {
                     Icon(Icons.Default.Search, contentDescription = "Search")
+                }
+                val moviesFocus = rememberFocusFill()
+                IconButton(
+                    colors = moviesFocus.iconButtonColors(IconButtonDefaults.iconButtonColors()),
+                    onClick = onMoviesClick,
+                    modifier = Modifier.focusFill(moviesFocus, CircleShape),
+                ) {
+                    Icon(Icons.Default.Movie, contentDescription = "Movies")
                 }
                 val controlFocus2 = rememberFocusFill()
                 IconButton(
